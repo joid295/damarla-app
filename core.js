@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='1.6';
+const VERSION='1.7';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -94,3 +94,16 @@ const fqs=s=>String(s||'').replace(/(\d+)\s*[×x]\s*(475|1000)/g,'$1 de $2 ml').
 async function conAut(f,fn,args){try{return await f(fn,args)}catch(e){
  if(/autoriz/i.test(e.message)&&isAdmin()&&confirm(e.message.replace(/\s*Si es de Planta.*$/,'')+'\n\n¿Registrar de todos modos con tu autorización?'))return await f(fn,{...args,autorizado:true});
  throw e}}
+
+/* ---------- AVISOS (notificaciones push) ---------- */
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b);return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const avisosOk=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent),instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+async function avisosEstado(){if(!avisosOk())return esIOS()&&!instalada()?'ios':'no';if(Notification.permission==='denied')return 'bloq';
+ try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?'on':'off'}catch(_){return 'off'}}
+async function avisosActivar(){try{if(!avisosOk())throw new Error('Este navegador no permite avisos.');
+ const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('No diste permiso para los avisos.');
+ const k=(await llamar('clave_push')).clave,r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
+ if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});
+ await llamar('guardar_push',{...JSON.parse(JSON.stringify(s)),dispositivo:navigator.userAgent.slice(0,100)});toast('Avisos activados en este teléfono');render()}catch(e){toast(e.message,'err')}}
+async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await llamar('quitar_push',{endpoint:s.endpoint});await s.unsubscribe()}toast('Avisos desactivados');render()}catch(e){toast(e.message,'err')}}
