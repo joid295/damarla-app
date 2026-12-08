@@ -1,4 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
+const VERSION='1.3';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -51,7 +52,7 @@ async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRe
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
-function salir(silent){['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+function salir(silent){if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
 
 /* ---- navegación ---- */
 const R={};
@@ -84,3 +85,12 @@ const num=v=>(v===''||v==null)?0:Number(String(v).replace(',','.'))||0;
 function wa(tel,msg){let t=String(tel||'').replace(/\D/g,'');if(!t)return null;if(t.startsWith('0'))t='593'+t.slice(1);else if(t.length===9)t='593'+t;return `https://wa.me/${t}?text=${encodeURIComponent(msg||'')}`}
 window.addEventListener('hashchange',render);window.addEventListener('online',vaciarCola);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* texto de cantidades: siempre con unidad, nunca "82 475 35 1000" */
+const fq=(a,b)=>{const p=[];if(a)p.push(`${a} de 475 ml`);if(b)p.push(`${b} de 1000 ml`);return p.join(' · ')||'—'};
+const fqs=s=>String(s||'').replace(/(\d+)\s*[×x]\s*(475|1000)/g,'$1 de $2 ml').replace(/\+\s*0 de (475|1000) ml/g,'').replace(/(^|\s)0 de (475|1000) ml\s*\+\s*/g,'$1').replace(/\s*\+\s*/g,' · ');
+
+/* si el servidor pide autorización (límite de notas, stock de camioneta…), un administrador puede confirmarla */
+async function conAut(f,fn,args){try{return await f(fn,args)}catch(e){
+ if(/autoriz/i.test(e.message)&&isAdmin()&&confirm(e.message.replace(/\s*Si es de Planta.*$/,'')+'\n\n¿Registrar de todos modos con tu autorización?'))return await f(fn,{...args,autorizado:true});
+ throw e}}
