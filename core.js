@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='1.9';
+const VERSION='2.0';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -111,7 +111,7 @@ async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=
 /* ---------- FOTOS DE COMPROBANTES ---------- */
 const FT={};
 const fotoCampo=k=>FT[k]?`<div class="row sp" style="padding:10px 14px;border:1.5px solid var(--ok);border-radius:16px"><b style="color:var(--ok)">✓ Foto lista</b><button class="btn sec sm" style="width:auto;flex:none;padding:0 14px" onclick="FT['${k}']=null;fotoRefrescar('${k}')">Quitar</button></div>`
- :`<label class="btn sec" style="cursor:pointer">Foto del comprobante (opcional)<input type="file" accept="image/*" capture="environment" hidden onchange="fotoElegida('${k}',this)"></label>`;
+ :`<label class="btn sec" style="cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;margin:0;color:var(--tx)">Foto del comprobante (opcional)<input type="file" accept="image/*" capture="environment" hidden onchange="fotoElegida('${k}',this)"></label>`;
 const fotoBox=k=>`<div id="ft_${k}">${fotoCampo(k)}</div>`;
 function fotoRefrescar(k){const el=document.getElementById('ft_'+k);if(el)el.innerHTML=fotoCampo(k)}
 function fotoElegida(k,inp){FT[k]=inp.files&&inp.files[0]||null;fotoRefrescar(k)}
