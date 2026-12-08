@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='1.8';
+const VERSION='1.9';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -107,3 +107,18 @@ async function avisosActivar(){try{if(!avisosOk())throw new Error('Este navegado
  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});
  await llamar('guardar_push',{...JSON.parse(JSON.stringify(s)),dispositivo:navigator.userAgent.slice(0,100)});toast('Avisos activados en este teléfono');render()}catch(e){toast(e.message,'err')}}
 async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await llamar('quitar_push',{endpoint:s.endpoint});await s.unsubscribe()}toast('Avisos desactivados');render()}catch(e){toast(e.message,'err')}}
+
+/* ---------- FOTOS DE COMPROBANTES ---------- */
+const FT={};
+const fotoCampo=k=>FT[k]?`<div class="row sp" style="padding:10px 14px;border:1.5px solid var(--ok);border-radius:16px"><b style="color:var(--ok)">✓ Foto lista</b><button class="btn sec sm" style="width:auto;flex:none;padding:0 14px" onclick="FT['${k}']=null;fotoRefrescar('${k}')">Quitar</button></div>`
+ :`<label class="btn sec" style="cursor:pointer">Foto del comprobante (opcional)<input type="file" accept="image/*" capture="environment" hidden onchange="fotoElegida('${k}',this)"></label>`;
+const fotoBox=k=>`<div id="ft_${k}">${fotoCampo(k)}</div>`;
+function fotoRefrescar(k){const el=document.getElementById('ft_'+k);if(el)el.innerHTML=fotoCampo(k)}
+function fotoElegida(k,inp){FT[k]=inp.files&&inp.files[0]||null;fotoRefrescar(k)}
+async function fotoComprimida(f){const bm=await createImageBitmap(f),s=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.72));return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(bl)})}
+async function subirFoto(ref,k,estricto){const f=FT[k];if(!f||!ref)return;try{const datos=await fotoComprimida(f),d=await post({accion:'foto_subir',token:S.token,ref,datos});if(!d||!d.ok)throw new Error((d&&d.error)||'No se pudo subir');FT[k]=null;toast('Foto guardada')}
+ catch(e){FT[k]=null;if(estricto)throw e;toast('Quedó registrado, pero la foto no se subió ('+e.message+'). Agrégala desde Historial.','err')}}
+async function verFotos(ref){try{const d=await post({accion:'foto_ver',token:S.token,ref});if(!d||!d.ok)throw new Error((d&&d.error)||'No se pudo abrir');
+ sheet('Comprobantes · '+ref,d.urls.length?d.urls.map(u=>`<img src="${u}" alt="Comprobante" style="width:100%;border-radius:14px">`).join(''):'<div class="mu">Aún no tiene fotos.</div>',async()=>{},'Cerrar')}catch(e){toast(e.message,'err')}}
+function agregarFoto(ref){const k='h_'+ref;FT[k]=null;sheet('Agregar foto · '+ref,fotoBox(k),async()=>{if(!FT[k])throw new Error('Elige una foto primero.');await subirFoto(ref,k,true)},'Subir foto')}

@@ -66,6 +66,7 @@ function vVenta(){const i=V.info,pr=i.precios||{},tot=vTotal(),sp=V.modo!=='Vent
  ${V.pago!=='nada'?`<div class="g2"><div><label>Método</label><select onchange="V.metodo=this.value"><option ${V.metodo==='Efectivo'?'selected':''}>Efectivo</option><option ${V.metodo==='Transferencia'?'selected':''}>Transferencia</option></select></div>${V.pago==='parte'?`<div><label>Cobrado</label><input type="number" inputmode="decimal" step="0.01" value="${V.parte||''}" oninput="V.parte=num(this.value)"></div>`:`<div><label>Cobrado</label><input value="${money(cob)}" disabled></div>`}</div>`:''}
  ${i.con_factura?`<div><label>N° de factura (opcional)</label><input inputmode="numeric" value="${esc(V.fac)}" oninput="V.fac=this.value" placeholder="Completo o últimos 4 dígitos"><div class="mu" style="margin:4px 2px 0">Si aún no la tienes, déjalo vacío: queda como factura pendiente.</div></div>`:''}`:''}
  ${(i.notas_pendientes||[]).length>=3?`<div class="alert">${ico('warn')}<div>Tiene ${(i.notas_pendientes||[]).length} notas pendientes. Cobra antes de seguir vendiendo si puedes.</div></div>`:''}
+ ${V.modo==='Venta'?fotoBox('vta'):''}
  <div><label>Notas (opcional)</label><input value="${esc(V.notas)}" oninput="V.notas=this.value"></div>
  <button class="btn" id="vb" onclick="vGuardar()">${V.modo==='Venta'?'Registrar venta':'Registrar '+V.modo.toLowerCase()}</button>`}
 function vs(k,d){V[k]=Math.max(0,V[k]+d);$('#app').innerHTML=vVenta()}
@@ -73,7 +74,7 @@ async function vGuardar(){const b=$('#vb');b.disabled=true;try{let r;const tot=v
  if(V.modo==='Venta'){const dg=String(V.fac||'').replace(/\D/g,''),fa=V.info.con_factura&&dg.length>4?dg:'',f4=V.info.con_factura&&dg.length===4?dg:'';
   r=await conAut(enviar,'registrar_venta',{cliente:V.cliente,c475:V.c475,c1000:V.c1000,d475:V.d475,d1000:V.d1000,cobrado:cob,metodo:V.metodo,origen:V.origen,notas:V.notas,factura:fa,factura_ult4:f4,uid:V.uid})}
  else r=await conAut(enviar,'registrar_especial',{tipo:V.modo,cliente:V.cliente,c475:V.c475,c1000:V.c1000,dan475:V.dan475,dan1000:V.dan1000,origen:V.origen,notas:V.notas,uid:V.uid});
- toast(r.offline?'Guardada sin señal':`${V.modo==='Venta'?'Venta':V.modo} ${r.id||''} registrada${r.total!=null&&V.modo==='Venta'?' · '+money(r.total):''}`);S.clientes=null;V=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
+ if(V.modo==='Venta'&&r.id&&!r.offline)await subirFoto(r.id,'vta');toast(r.offline?'Guardada sin señal':`${V.modo==='Venta'?'Venta':V.modo} ${r.id||''} registrada${r.total!=null&&V.modo==='Venta'?' · '+money(r.total):''}`);S.clientes=null;V=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
 
 /* ---------- COBRAR ---------- */
 let C=null;
@@ -88,13 +89,14 @@ function vCobro(){const e=C.e,tot=C.ef+C.tr+C.rt,sel=Object.keys(C.sel).filter(k
  ${e.anterior>0.004?`<div class="card row sp"><div><b>Deuda anterior al sistema</b><div class="mu">${money(e.anterior)}</div></div><span class="chk ${C.ant?'on':''}" onclick="C.ant=!C.ant;$('#app').innerHTML=vCobro()">${C.ant?ico('check',16):''}</span></div>`:''}
  <div class="g2"><div><label>Efectivo</label><input type="number" inputmode="decimal" step="0.01" value="${C.ef||''}" oninput="C.ef=num(this.value);cobTot()"></div><div><label>Transferencia</label><input type="number" inputmode="decimal" step="0.01" value="${C.tr||''}" oninput="C.tr=num(this.value);cobTot()"></div></div>
  <div class="g2"><div><label>Retención</label><input type="number" inputmode="decimal" step="0.01" value="${C.rt||''}" oninput="C.rt=num(this.value);cobTot()"></div><div style="display:flex;align-items:flex-end"><button class="btn sec" style="height:50px" onclick="C.ef=${Math.max(0,e.deuda).toFixed(2)};C.tr=C.rt=0;$('#app').innerHTML=vCobro()">Todo en efectivo</button></div></div>
+ ${fotoBox('cob')}
  <div><label>Notas</label><input value="${esc(C.nt)}" oninput="C.nt=this.value"></div>
  <div class="hero" style="padding:16px"><div class="k" style="color:#fff;opacity:.8">Vas a registrar</div><div class="fr" id="ctot" style="font-size:34px;font-weight:700">${money(tot)}</div><div id="cres" style="font-size:12.5px;opacity:.85">Quedaría debiendo ${money(Math.max(0,e.deuda-tot))}</div></div>
  <button class="btn" id="cb" onclick="cGuardar()">Registrar cobro</button>`}
 function cobTot(){const t=C.ef+C.tr+C.rt;$('#ctot').textContent=money(t);$('#cres').textContent='Quedaría debiendo '+money(Math.max(0,C.e.deuda-t))}
 async function cGuardar(){const b=$('#cb');b.disabled=true;try{const sel=Object.keys(C.sel).filter(k=>C.sel[k]);
  const r=await llamar('registrar_cobro',{cliente:C.cliente,efectivo:C.ef,transferencia:C.tr,retencion:C.rt,ventas:sel,anterior:C.ant,notas:C.nt});
- toast(`Cobro ${r.id} registrado`);S.clientes=null;C=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
+ await subirFoto(r.id,'cob');toast(`Cobro ${r.id} registrado`);S.clientes=null;C=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
 
 R.hoy_after=async()=>{const el=document.getElementById('undo');if(!el)return;try{const u=await llamar('ultimos_mios');if(!u.items.length)return;
  el.innerHTML=`<div class="card"><div class="row sp"><h3>Lo último que registraste</h3><span class="mu">puedes deshacer por 30 min</span></div>${u.items.map(i=>`<div class="line"><div class="f1"><b>${esc(i.tipo)} ${esc(i.id)}</b><div class="mu">${esc(fqs(i.desc))} · hace ${i.hace_min} min</div></div><button class="btn sec sm" onclick="anular('${i.id}')">Deshacer</button></div>`).join('')}</div>`}catch(e){}};
