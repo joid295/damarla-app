@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5b1530"><link rel="manifest" href="manifest.webmanifest">
+<title>Damarla</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--vino:#5b1530;--hib:#a3223f;--oro:#c89b3c;--bg:#faf5ee;--card:#fff;--tx:#2a1a1f;--mu:#7a6a6e;--ok:#2f7d4f;--mal:#b3261e;--bd:#eadfd3}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1215;--card:#2a1b20;--tx:#f4e9e4;--mu:#b6a2a6;--bd:#3d2a30;--vino:#e0607e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px Manrope,system-ui,sans-serif;padding-bottom:80px}
+h1,h2{font-family:Fraunces,serif;margin:0}main{max-width:520px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:0 0 12px}
+.big{font:700 30px Fraunces,serif}.mu{color:var(--mu);font-size:13px}.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px;font-weight:600}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
+button{font:700 15px Manrope;border:0;border-radius:12px;padding:13px 16px;background:var(--hib);color:#fff;width:100%;margin-top:12px}
+button.sec{background:transparent;color:var(--vino);border:1px solid var(--bd)}button:disabled{opacity:.5}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:12px 0;color:var(--mu);font-weight:700;font-size:13px}nav a.on{color:var(--hib)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--bd)}.mal{color:var(--mal)}.ok{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{padding:10px 0;border-bottom:1px solid var(--bd)}.item:last-child{border:0}
+.toast{position:fixed;left:16px;right:16px;bottom:90px;max-width:488px;margin:auto;padding:12px 14px;border-radius:12px;background:var(--tx);color:var(--bg);font-weight:600;z-index:9}
+.pin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.pin button{margin:0;background:var(--card);color:var(--tx);border:1px solid var(--bd);font-size:20px}
+.dots{font-size:28px;letter-spacing:8px;text-align:center;height:36px}
+</style></head><body><main id="app"></main><div id="nav"></div>
+<script>
+const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Number(n||0).toFixed(2), LS=localStorage;
+let S={token:LS.dmToken||'',user:JSON.parse(LS.dmUser||'null'),tab:'hoy',clientes:null,pend:JSON.parse(LS.dmCola||'[]')};
+function toast(m,ms=3500){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),ms)}
+async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
+  if(d&&d.ok===false&&/sesi[oó]n/i.test(d.error||'')){salir();throw new Error('Tu sesión venció. Entra de nuevo.')}
+  if(!d||d.ok===false)throw new Error((d&&d.error)||'Error');return d}
+function salir(){LS.removeItem('dmToken');LS.removeItem('dmUser');S.token='';S.user=null;S.clientes=null;render()}
+function guardarCola(){LS.dmCola=JSON.stringify(S.pend)}
+async function vaciarCola(){if(!S.token||!S.pend.length)return;const resto=[];
+  for(const q of S.pend){try{await llamar(q.fn,q.args)}catch(e){if(e instanceof TypeError||/fetch|network/i.test(e.message))resto.push(q);else toast('No se pudo enviar '+q.fn+': '+e.message,6000)}}
+  const n=S.pend.length-resto.length;S.pend=resto;guardarCola();if(n)toast(n+' registro(s) pendiente(s) enviados');}
+async function enviar(fn,args){ // idempotente: uid evita duplicados al reintentar
+  try{return await llamar(fn,args)}catch(e){if(e instanceof TypeError){S.pend.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- Login ---------- */
+let pinBuf='',selUser='David';
+function vLogin(){return `<h1 style="margin-top:30px">Damarla</h1><p class="mu">Té de flor de Jamaica</p>
+<div class="card"><label>Usuario</label><select id="u" onchange="selUser=this.value">${['David','Belén','Vendedor','Socio'].map(n=>`<option ${n===selUser?'selected':''}>${n}</option>`).join('')}</select>
+<div class="dots" id="dots"></div><div class="pin">${[1,2,3,4,5,6,7,8,9,'←',0,'OK'].map(k=>`<button onclick="tecla('${k}')">${k}</button>`).join('')}</div></div>`}
+function tecla(k){if(k==='←')pinBuf=pinBuf.slice(0,-1);else if(k==='OK')return entrar();else if(pinBuf.length<8)pinBuf+=k;$('#dots').textContent='•'.repeat(pinBuf.length)}
+async function entrar(){try{const d=await post({accion:'login',usuario:selUser,pin:pinBuf,dispositivo:navigator.userAgent});pinBuf='';
+  if(!d.ok)return toast(d.error||'No se pudo entrar');S.token=d.token;S.user={nombre:d.usuario,rol:d.rol,cambiar:d.debe_cambiar_pin};LS.dmToken=d.token;LS.dmUser=JSON.stringify(S.user);S.tab=S.user.cambiar?'pin':'hoy';render()}catch(e){toast('Sin conexión')}}
+
+/* ---------- Hoy ---------- */
+async function vHoy(){const d=await llamar('inicio');S.hoy=d;
+ const c=d.camioneta||{};return `<h2>Hola, ${esc(d.usuario.nombre)}</h2><p class="mu">${new Date().toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'})}</p>
+ <div class="grid2"><div class="card"><div class="mu">Cobrado por ti hoy</div><div class="big">${money(d.hoy.mio)}</div></div><div class="card"><div class="mu">Equipo hoy</div><div class="big">${money(d.hoy.equipo)}</div></div></div>
+ <div class="card"><div class="mu">Cartera por cobrar</div><div class="big">${money(d.cartera.debe_total)}</div><div class="mu"><span class="mal">${d.cartera.vencidas} vencidas</span> · ${d.cartera.al_limite} al límite</div></div>
+ ${d.camioneta?`<div class="card"><div class="mu">Tu camioneta</div><b>${c.c475??0}</b> × 475 ml &nbsp; <b>${c.c1000??0}</b> × 1000 ml</div>`:''}
+ ${d.lotes_alerta.length?`<div class="card"><b class="mal">Lotes por vender ya</b>${d.lotes_alerta.map(l=>`<div class="item">Lote ${esc(l.lote)} · ${l.dias} d · ${l.quedan_475}×475, ${l.quedan_1000}×1000 <span class="pill">${esc(l.estado)}</span></div>`).join('')}</div>`:''}
+ ${d.paradas.length?`<div class="card"><b>Pedidos pendientes</b>${d.paradas.map(p=>`<div class="item"><div class="row sp"><b>${esc(p.cliente)}</b><span class="pill">${p.c475}×475 · ${p.c1000}×1000</span></div><div class="mu">${p.para_el_dia?'Para '+esc(p.para_el_dia)+' · ':''}debe ${money(p.deuda)} ${p.telefono?`· <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>`:''}</div></div>`).join('')}</div>`:''}
+ ${S.user.rol==='Admin'?`<div class="card row sp"><b>Bandeja</b><span class="pill">${d.bandeja} por resolver</span></div>`:''}
+ ${S.pend.length?`<div class="card mal">${S.pend.length} registro(s) esperando señal</div>`:''}`}
+
+/* ---------- selector de cliente ---------- */
+async function cargarClientes(){if(!S.clientes)S.clientes=(await llamar('clientes')).items;return S.clientes}
+function selCliente(cb){return `<label>Cliente</label><input id="cq" placeholder="Escribe para buscar…" oninput="filtrar(this.value)" autocomplete="off"><div id="cl"></div>`}
+let onPick=null;
+function filtrar(q){const l=(S.clientes||[]).filter(c=>c.cliente.toLowerCase().includes(q.toLowerCase())).slice(0,6);
+ $('#cl').innerHTML=q?l.map(c=>`<div class="item" onclick="onPick('${esc(c.cliente).replace(/'/g,"\\'")}')"><b>${esc(c.cliente)}</b> <span class="mu">debe ${money(c.deuda)}</span> <span class="pill">${esc(c.estado)}</span></div>`).join(''):''}
+
+/* ---------- Vender ---------- */
+let V={};
+async function vVender(){await cargarClientes();
+ return `<h2>Vender</h2><div class="card" id="vcard">${V.cliente?vVenta():selCliente()}</div>`}
+async function elegirVenta(n){const c=await llamar('cliente',{cliente:n});V={cliente:n,c,q475:0,q1000:0,d475:0,d1000:0,cobrado:0,metodo:'Efectivo',uid:uid()};$('#vcard').innerHTML=vVenta()}
+function vVenta(){const p=V.c.precios||{};const tot=Math.max(0,V.q475*p.p475+V.q1000*p.p1000-(V.c.acumula_descuento?0:V.d475*p.d475+V.d1000*p.d1000));V.total=tot;
+ const f=(k,t)=>`<div><label>${t}</label><input type="number" inputmode="numeric" min="0" value="${V[k]||''}" oninput="V.${k}=+this.value||0;calc()"></div>`;
+ return `<div class="row sp"><b>${esc(V.cliente)}</b><span class="pill">${esc(V.c.estado)}</span></div><div class="mu">Debe ${money(V.c.deuda)} · ${money(p.p475)} / ${money(p.p1000)}</div>
+ ${(V.c.notas_pendientes||[]).length>=3?'<div class="mal">Tiene muchas notas pendientes.</div>':''}
+ <div class="grid2">${f('q475','Entregadas 475 ml')}${f('q1000','Entregadas 1000 ml')}${f('d475','Envases devueltos 475')}${f('d1000','Envases devueltos 1000')}</div>
+ <div class="big" id="vt" style="margin-top:12px">${money(tot)}</div><div class="mu">Total aproximado; el servidor confirma</div>
+ <div class="grid2"><div><label>Cobrado ahora</label><input type="number" step="0.01" inputmode="decimal" value="${V.cobrado||''}" oninput="V.cobrado=+this.value||0"></div>
+ <div><label>Método</label><select onchange="V.metodo=this.value"><option>Efectivo</option><option>Transferencia</option></select></div></div>
+ <button onclick="guardarVenta()" id="vb">Registrar venta</button><button class="sec" onclick="V={};render()">Cambiar cliente</button>`}
+function calc(){const p=V.c.precios||{};V.total=Math.max(0,V.q475*p.p475+V.q1000*p.p1000-(V.c.acumula_descuento?0:V.d475*p.d475+V.d1000*p.d1000));$('#vt').textContent=money(V.total)}
+async function guardarVenta(){const b=$('#vb');b.disabled=true;try{
+ const r=await enviar('registrar_venta',{cliente:V.cliente,c475:V.q475,c1000:V.q1000,d475:V.d475,d1000:V.d1000,cobrado:V.cobrado,metodo:V.metodo,uid:V.uid});
+ toast(r.offline?'Guardada sin señal':`Venta ${r.id} · ${money(r.total)}`);S.clientes=null;V={};render()}catch(e){toast(e.message,5000);b.disabled=false}}
+
+/* ---------- Cobrar ---------- */
+let C={};
+async function vCobrar(){await cargarClientes();return `<h2>Cobrar</h2><div class="card" id="ccard">${C.cliente?vCobro():selCliente()}</div>`}
+function vCobro(){return `<div class="row sp"><b>${esc(C.cliente)}</b><span class="pill">${esc(C.estado)}</span></div><div class="big mal">${money(C.deuda)}</div><div class="mu">deuda actual</div>
+ <div class="grid2"><div><label>Efectivo</label><input type="number" step="0.01" inputmode="decimal" oninput="C.ef=+this.value||0"></div><div><label>Transferencia</label><input type="number" step="0.01" inputmode="decimal" oninput="C.tr=+this.value||0"></div></div>
+ <label>Notas</label><input oninput="C.nt=this.value"><button id="cb" onclick="guardarCobro()">Registrar cobro</button><button class="sec" onclick="C={};render()">Cambiar cliente</button>`}
+async function elegirCobro(n){const c=S.clientes.find(x=>x.cliente===n);C={cliente:n,deuda:c.deuda,estado:c.estado,ef:0,tr:0,nt:''};$('#ccard').innerHTML=vCobro()}
+async function guardarCobro(){const b=$('#cb');b.disabled=true;try{const r=await enviar('registrar_cobro',{cliente:C.cliente,efectivo:C.ef,transferencia:C.tr,notas:C.nt});
+ toast(r.offline?'Guardado sin señal':`Cobro ${r.id} registrado`);S.clientes=null;C={};render()}catch(e){toast(e.message,5000);b.disabled=false}}
+
+/* ---------- Más ---------- */
+async function vMas(){const s=await llamar('stock');
+ return `<h2>Inventario</h2><div class="grid2"><div class="card"><div class="mu">475 ml</div><div class="big">${s.total.b475}</div></div><div class="card"><div class="mu">1000 ml</div><div class="big">${s.total.b1000}</div></div></div>
+ <div class="card"><b>Por lugar</b>${s.ubicaciones.map(u=>`<div class="item row sp"><span>${esc(u.ubicacion)}</span><span>${u.b475} × 475 · ${u.b1000} × 1000</span></div>`).join('')}</div>
+ <div class="card"><b>Lotes</b>${s.lotes.map(l=>`<div class="item row sp"><span>Lote ${esc(l.lote)} · ${l.dias} d</span><span class="pill">${esc(l.estado)}</span></div>`).join('')}</div>
+ <button class="sec" onclick="S.tab='pin';render()">Cambiar mi PIN</button><button class="sec" onclick="salir()">Salir</button>`}
+function vPin(){return `<h2>Cambiar PIN</h2>${S.user.cambiar?'<p class="mal">Tu PIN es temporal. Cámbialo ahora.</p>':''}<div class="card"><label>PIN actual</label><input id="pa" type="password" inputmode="numeric"><label>PIN nuevo (mínimo 6 dígitos)</label><input id="pn" type="password" inputmode="numeric"><button onclick="cambiarPin()">Guardar</button></div>`}
+async function cambiarPin(){const d=await post({accion:'cambiar_pin',token:S.token,pin_actual:$('#pa').value,pin_nuevo:$('#pn').value});
+ if(!d.ok)return toast(d.error||'No se pudo cambiar');S.user.cambiar=false;LS.dmUser=JSON.stringify(S.user);toast('PIN cambiado');S.tab='hoy';render()}
+
+/* ---------- Render ---------- */
+async function render(){const app=$('#app');
+ if(!S.token){$('#nav').innerHTML='';app.innerHTML=vLogin();return}
+ $('#nav').innerHTML=`<nav>${[['hoy','Hoy'],['vender','Vender'],['cobrar','Cobrar'],['mas','Más']].map(([k,t])=>`<a class="${S.tab===k?'on':''}" onclick="S.tab='${k}';render()">${t}</a>`).join('')}</nav>`;
+ onPick=S.tab==='vender'?elegirVenta:elegirCobro;
+ try{app.innerHTML=S.tab==='pin'?vPin():S.tab==='vender'?await vVender():S.tab==='cobrar'?await vCobrar():S.tab==='mas'?await vMas():await vHoy()}
+ catch(e){if(S.token)app.innerHTML=`<div class="card mal">${esc(e.message)}</div><button onclick="render()">Reintentar</button>`}}
+window.addEventListener('online',()=>vaciarCola());
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+vaciarCola();render();
+</script></body></html>
