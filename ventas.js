@@ -66,7 +66,7 @@ function vVenta(){const i=V.info,pr=i.precios||{},tot=vTotal(),sp=V.modo!=='Vent
  <div class="seg">${['Venta','Cambio','Muestra','Regalo'].map(m=>`<button class="${V.modo===m?'on':''}" onclick="V.modo='${m}';$('#app').innerHTML=vVenta()">${m}</button>`).join('')}</div>
  ${stp(475,'c475',pr.p475)}${stp(1000,'c1000',pr.p1000)}
  ${V.modo==='Venta'?`<div class="card col"><div class="row sp"><b>Envases devueltos</b><span class="mu">${i.acumula_descuento?'Se acumula como saldo':'Descuenta del total'}</span></div>${mini('d475','475 ml')}${mini('d1000','1000 ml')}</div>`:''}
- ${V.modo==='Cambio'?`<div class="card col"><b>Dañadas que devuelve</b>${mini('dan475','475 ml')}${mini('dan1000','1000 ml')}</div>`:''}
+ ${V.modo==='Cambio'?`<div class="card col"><b>Dañadas que devuelve</b>${mini('dan475','475 ml')}${mini('dan1000','1000 ml')}<div><label>Motivo</label><select onchange="V.motivo=this.value"><option ${V.motivo!=='Por dañarse'?'selected':''}>Dañado</option><option ${V.motivo==='Por dañarse'?'selected':''}>Por dañarse</option></select></div></div>`:''}
  ${isAdmin()?`<div><label>Sale de</label><select onchange="V.origen=this.value"><option value="" ${!V.origen?'selected':''}>Camioneta</option><option ${V.origen==='Planta'?'selected':''}>Planta</option><option ${V.origen==='Casa'?'selected':''}>Casa</option></select></div>`:''}
  ${V.modo==='Venta'?`<div class="hero" style="padding:18px"><div class="k" style="color:#fff;opacity:.8">Total de la venta</div>${vDesglose()}<div class="big" style="font-size:42px" id="vt">${money(tot)}</div><div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;font-weight:700"><span>Cobras ahora: ${money(cob)}</span>${ret>0?`<span>Retención: ${money(ret)}</span>`:''}<span style="color:#FFD98E">Queda debiendo: ${money(Math.max(0,tot-cob-ret))}</span></div></div>
  <div class="seg">${[['todo','Cobrar todo'],['parte','Una parte'],['nada','A crédito']].map(([k,l])=>`<button class="${V.pago===k?'on':''}" onclick="V.pago='${k}';$('#app').innerHTML=vVenta()">${l}</button>`).join('')}</div>
@@ -81,7 +81,7 @@ function vs(k,d){V[k]=Math.max(0,V[k]+d);$('#app').innerHTML=vVenta()}
 async function vGuardar(){const b=$('#vb');b.disabled=true;try{let r;const tot=vTotal(),cob=vCob();
  if(V.modo==='Venta'){const dg=String(V.fac||'').replace(/\D/g,''),fa=V.info.con_factura&&dg.length>4?dg:'',f4=V.info.con_factura&&dg.length===4?dg:'';
   r=await conAut(enviar,'registrar_venta',{cliente:V.cliente,c475:V.c475,c1000:V.c1000,d475:V.d475,d1000:V.d1000,cobrado:cob,metodo:V.metodo,origen:V.origen,notas:V.notas,factura:fa,factura_ult4:f4,retencion:vRet(),cuenta_transf:isAdmin()&&V.metodo==='Transferencia'&&cob>0?V.cuenta||'':'',comprobante:V.metodo==='Transferencia'?V.comp||'':'',fecha:isAdmin()&&V.fecha&&V.fecha!==hoyISO()?V.fecha:undefined,uid:V.uid})}
- else r=await conAut(enviar,'registrar_especial',{tipo:V.modo,cliente:V.cliente,c475:V.c475,c1000:V.c1000,dan475:V.dan475,dan1000:V.dan1000,origen:V.origen,notas:V.notas,uid:V.uid});
+ else r=await conAut(enviar,'registrar_especial',{tipo:V.modo,cliente:V.cliente,c475:V.c475,c1000:V.c1000,dan475:V.dan475,dan1000:V.dan1000,motivo:V.motivo||'Dañado',origen:V.origen,notas:V.notas,uid:V.uid});
  if(V.modo==='Venta'&&r.id&&!r.offline)await subirFoto(r.id,'vta');toast(r.offline?'Guardada sin señal':`${V.modo==='Venta'?'Venta':V.modo} ${r.id||''} registrada${r.total!=null&&V.modo==='Venta'?' · '+money(r.total):''}`);S.clientes=null;V=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
 
 /* ---------- COBRAR ---------- */
