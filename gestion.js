@@ -4,7 +4,7 @@ const FILT={cl:'todos',bj:'Todo',kd:'Planta'};
 R.mas=async()=>{const a=isAdmin(),t=(r,i,l,s,c)=>`<a class="item" href="#/${r}"><span class="av s ${c||'inf'}">${ico(i,22)}</span><div class="f1"><b>${l}</b><div class="mu">${s}</div></div></a>`;
  return `${head('Menú')}<div class="card row"><div class="av">${ini(S.user.nombre)}</div><div class="f1"><h3>${esc(S.user.nombre)}</h3><div class="mu">${esc(S.user.rol)}</div></div></div>
  <div class="col" style="gap:8px">${t('clientes','users','Clientes','Fichas, precios, pedidos y visitas')}${t('cartera','card','Cartera','Quién me debe y desde cuándo','')}${t('caja','cash','Caja y dinero','Efectivo en mano, entregas y cierre','ok')}
- ${a?t('informes','chart','Informes','Mes, impuestos, mermas y facturas','war'):S.user.rol==='Socio'?t('informes','chart','Informes','Resumen del negocio','war'):''}${t('historial','clock','Historial','Todo lo registrado, por día','inf')}</div>
+ ${a?t('informes','chart','Informes','Mes, impuestos, mermas y facturas','war'):S.user.rol==='Socio'?t('informes','chart','Informes','Resumen del negocio','war'):''}${t('historial','clock','Historial','Todo lo registrado, por día','inf')}${a||S.user.rol==='Socio'?t('datos','book','Datos','Las tablas completas, como en la hoja','inf'):''}${a?t('revision','chk','Revisión semanal','Contar y comparar con el sistema','war'):''}</div>
  <button class="btn sec" onclick="go('pin')">${ico('key',20)} Cambiar mi PIN</button><button class="btn sec" onclick="salir()">${ico('out',20)} Salir</button><div class="mu" style="text-align:center">Damarla · versión ${VERSION}</div>`};
 
 /* ---------- CLIENTES ---------- */
@@ -103,4 +103,52 @@ function numFactura(id){sheet('Número de factura',fld('numero','N° (001-001-00
 /* ---------- HISTORIAL ---------- */
 let HD=null;R.historial=async()=>{HD=HD||hoyISO();const h=await llamar('historial',{desde:HD,hasta:HD});
  return `${head('Historial')}<div class="g2"><input type="date" value="${HD}" onchange="HD=this.value;render()"><div class="card" style="padding:12px;text-align:center"><b>${h.total}</b> <span class="mu">movimientos</span></div></div>
- <div class="card">${h.items.map(x=>`<div class="line"><div class="f1"><b>${esc(x.tipo)} <span class="mu">${esc(x.ref)}</span></b><div class="mu">${esc(fqs(x.desc||''))}${x.quien?' · '+esc(x.quien):''}</div></div><div style="text-align:right">${x.monto!=null?`<b class="fr">${money(x.monto)}</b>`:''}${/ANUL/i.test(x.estado||'')?'<div><span class="pill mal">Anulada</span></div>':''}</div></div>`).join('')||'<div class="empty">Sin movimientos ese día</div>'}</div>`};
+ <div class="card">${h.items.map(x=>`<div class="line" onclick="movAcc('${esc(x.ref)}',${/ANUL/i.test(x.estado||'')})"><div class="f1"><b>${esc(x.tipo)} <span class="mu">${esc(x.ref)}</span></b><div class="mu">${esc(fqs(x.desc||''))}${x.quien?' · '+esc(x.quien):''}</div></div><div style="text-align:right">${x.monto!=null?`<b class="fr">${money(x.monto)}</b>`:''}${/ANUL/i.test(x.estado||'')?'<div><span class="pill mal">Anulada</span></div>':''}</div></div>`).join('')||'<div class="empty">Sin movimientos ese día</div>'}</div>`};
+
+
+/* ---------- ANULAR (sin borrar) ---------- */
+const ANUL=/^(VTA|COB|RUT|AJU|PRD|ESP|BON|CAJ|PER|LIB)-\d{5}$/;
+function anular(id){sheet('Anular '+id,`<div class="alert">${ico('warn')}<div>No se borra: queda marcado como anulado, con tu nombre y el motivo, y se revierte lo que movió (stock, saldos, deuda).</div></div>`+fld('motivo','Motivo',{t:'area',ph:'¿Por qué se anula?'}),async v=>{if(!v.motivo.trim()&&isAdmin())throw new Error('Escribe el motivo.');await llamar('anular',{id,motivo:v.motivo});toast('Anulado: '+id);render()},'Anular')}
+
+/* ---------- HISTORIAL: tocar un movimiento ---------- */
+function movAcc(id,anulado){if(!ANUL.test(id))return;if(anulado){toast('Ya está anulado');return}sheet(id,`<button class="btn sec" onclick="document.querySelector('[id=sx]').click();anular('${id}')">Anular este registro</button>`,async()=>{},'Cerrar')}
+
+/* ---------- DATOS ---------- */
+const DT={tabla:'ventas',q:'',desde:0};
+const DTAB=[['ventas','Ventas'],['cobros','Cobros'],['libro','Libro de cuentas'],['rutas','Rutas'],['caja','Caja'],['clientes','Clientes'],['especiales','Especiales'],['ajustes','Ajustes'],['perdidas','Pérdidas'],['lotes','Lotes'],['conteos','Conteos'],['conteos_dinero','Conteo de dinero'],['cierres_camioneta','Cierres camioneta'],['pedidos','Pedidos'],['bonificaciones','Bonificaciones'],['revisiones','Revisiones'],['produccion_pend','Producción pendiente'],['auditoria','Auditoría']];
+const DKEY={ventas:['id','fecha','cliente','total','credito','estado','vendedor'],cobros:['id','fecha','cliente','efectivo','transferencia','retencion','estado'],libro:['id','fecha','cuenta','tipo','categoria','concepto','monto','estado'],rutas:['id','fecha','tipo','vendedor','estado'],caja:['id','fecha','tipo','vendedor','monto_declarado','estado'],clientes:['nombre','grupo','lista','telefono','activo'],auditoria:['ts','por','entidad','accion','registro','detalle']};
+let DR=[],DC=[];
+R.datos=async()=>{if(!isAdmin()&&S.user.rol!=='Socio')return `${head('Datos')}<div class="card empty">Solo administradores y socios.</div>`;
+ return `${head('Datos')}<div class="chips">${DTAB.map(([k,l])=>`<span class="${DT.tabla===k?'on':''}" onclick="DT.tabla='${k}';DT.desde=0;DT.q='';render()">${l}</span>`).join('')}</div>
+ <input id="dtq" placeholder="Buscar en la tabla…" value="${esc(DT.q)}" onkeydown="if(event.key==='Enter'){DT.q=this.value;DT.desde=0;render()}"><div id="dtb"><div class="sk" style="height:200px"></div></div>`};
+R.datos_after=async()=>{const el=document.getElementById('dtb');if(!el)return;
+ try{const r=await llamar('datos',{tabla:DT.tabla,q:DT.q,desde:DT.desde,limite:60});DR=r.filas;DC=r.cols;
+  const key=(DKEY[DT.tabla]||r.cols.slice(0,7)).filter(c=>r.cols.includes(c));
+  const fmt=(c,v)=>v==null||v===''?'<span class="mu">·</span>':(typeof v==='number'&&/total|monto|credito|efectivo|transferencia|retencion|saldo|valor|precio/i.test(c)?money(v):esc(String(v).replace(/T\d\d:\d\d.*$/,'')));
+  el.innerHTML=`<div class="row sp"><span class="mu">${r.total} registros${DT.q?' con "'+esc(DT.q)+'"':''} · mostrando ${r.desde+1}–${r.desde+r.filas.length}</span><span class="row" style="gap:6px">${r.desde>0?`<button class="btn sec sm" onclick="DT.desde=Math.max(0,DT.desde-60);render()">←</button>`:''}${r.desde+r.filas.length<r.total?`<button class="btn sec sm" onclick="DT.desde+=60;render()">→</button>`:''}</span></div>
+  <div class="card" style="padding:0;overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap"><thead><tr>${key.map(c=>`<th style="text-align:left;padding:10px 12px;position:sticky;top:0;background:var(--bg2)" class="k">${esc(c.replace(/_/g,' '))}</th>`).join('')}</tr></thead>
+  <tbody>${r.filas.map((f,i)=>`<tr onclick="datoFila(${i})" style="border-top:1px solid var(--line);cursor:pointer;${/ANUL|Rechaz/i.test(f.estado||'')?'opacity:.45;text-decoration:line-through':''}">${key.map(c=>`<td style="padding:10px 12px">${fmt(c,f[c])}</td>`).join('')}</tr>`).join('')||`<tr><td class="empty" style="padding:20px">Sin resultados</td></tr>`}</tbody></table></div>`}
+ catch(e){el.innerHTML=`<div class="card empty">${esc(e.message)}</div>`}};
+function datoFila(i){const f=DR[i];if(!f)return;const id=f.id||'',anul=/ANUL/i.test(f.estado||'');
+ const filas=DC.filter(c=>f[c]!=null&&f[c]!=='').map(c=>`<div class="line"><div class="k" style="min-width:42%">${esc(c.replace(/_/g,' '))}</div><div class="f1" style="word-break:break-word">${esc(typeof f[c]==='object'?JSON.stringify(f[c]):fqs(String(f[c])))}</div></div>`).join('');
+ const acc=[];if(ANUL.test(id)&&!anul&&isAdmin())acc.push(`<button class="btn sec w" onclick="document.getElementById('sx').click();anular('${id}')">Anular</button>`);
+ if(DT.tabla==='libro'&&!anul&&isAdmin()&&!f.origen&&!/Saldo inicial|Ajuste de saldo/.test(f.tipo||''))acc.push(`<button class="btn dk w" onclick="document.getElementById('sx').click();corregirLibro(${i})">Corregir</button>`);
+ if(DT.tabla==='clientes'&&isAdmin())acc.push(`<button class="btn dk w" onclick="document.getElementById('sx').click();editarCliente('${String(f.nombre).replace(/'/g,"\\'")}')">Editar cliente</button>`);
+ sheet(id||f.nombre||'Registro',`<div class="card" style="padding:4px 12px">${filas}</div>${acc.length?`<div class="bar">${acc.join('')}</div>`:''}`,async()=>{},'Cerrar')}
+function corregirLibro(i){const f=DR[i];sheet('Corregir '+f.id,fld('monto','Monto',{t:'num',v:f.monto})+fld('cuenta','Cuenta',{t:'sel',opts:['Efectivo','En mano','Caja chica','Caja grande','Ahorros'],v:f.cuenta})+fld('categoria','Categoría',{v:f.categoria||''})+fld('concepto','Concepto',{v:f.concepto||''})+fld('n_factura','N° de factura',{v:f.n_factura||''})+fld('motivo','¿Por qué se corrige?',{t:'area'}),async v=>{await llamar('corregir_libro',{id:f.id,monto:num(v.monto),cuenta:v.cuenta,categoria:v.categoria,concepto:v.concepto,n_factura:v.n_factura,motivo:v.motivo});toast('Corregido');render()},'Guardar cambio')}
+
+/* ---------- REVISIÓN SEMANAL ---------- */
+let RV=null;
+R.revision=async()=>{if(!isAdmin())return `${head('Revisión semanal')}<div class="card empty">Solo administradores.</div>`;
+ const i=await llamar('revision_info',{});RV={lugares:i.lugares,v:{}};
+ return `${head('Revisión semanal')}<div class="card"><div class="k">Última revisión</div><div class="fr" style="font-size:22px;font-weight:700">${i.dias==null?'Nunca':i.dias===0?'Hoy':'Hace '+i.dias+' días'}</div><div class="mu">${i.toca?'Toca hacerla.':'Al día.'} Cuenta lo que realmente hay, sin mirar el sistema. Anota todos los lugares (puede ser 0).</div></div>
+ ${i.pend?`<div class="alert">${ico('warn')}<div>Hay ${i.pend} diferencia(s) de otra persona esperando tu revisión en la Bandeja.</div></div>`:''}
+ <div class="card col"><h3>Dinero</h3>${i.lugares.filter(l=>l.tipo==='Dinero').map(l=>`<div class="row sp"><b>${esc(l.lugar)}</b><input inputmode="decimal" style="width:120px;text-align:right" placeholder="$ contado" oninput="RV.v['D|${esc(l.lugar)}']=this.value"></div>`).join('')}</div>
+ <div class="card col"><h3>Botellas</h3><div class="mu">475 ml y 1000 ml, por lugar</div>${i.lugares.filter(l=>l.tipo==='Producto').map(l=>`<div class="row sp"><b style="min-width:38%">${esc(l.lugar)}</b><input inputmode="numeric" style="width:90px;text-align:right" placeholder="475 ml" oninput="RV.v['A|${esc(l.lugar)}']=this.value"><input inputmode="numeric" style="width:90px;text-align:right" placeholder="1000 ml" oninput="RV.v['B|${esc(l.lugar)}']=this.value"></div>`).join('')}</div>
+ <button class="btn dk w" onclick="enviarRevision()">Enviar revisión</button>`};
+async function enviarRevision(){const v=RV.v,items=[];
+ for(const l of RV.lugares){if(l.tipo==='Dinero'){const a=v['D|'+l.lugar];if(a==null||a==='')return toast('Falta contar '+l.lugar,'err');items.push({tipo:'Dinero',lugar:l.lugar,a:num(a),b:0})}
+  else{const a=v['A|'+l.lugar],b=v['B|'+l.lugar];if(a==null||a===''||b==null||b==='')return toast('Falta contar '+l.lugar+' (pon 0 si no hay)','err');items.push({tipo:'Producto',lugar:l.lugar,a:num(a),b:num(b)})}}
+ try{const r=await llamar('registrar_revision',{items});
+  sheet(r.pend?'Hay diferencias':'Todo coincide',`<div class="card" style="padding:4px 12px">${r.items.map(x=>`<div class="line"><div class="f1"><b>${esc(x.lugar)}</b></div><div>${x.ok?'<span class="pill ok">Coincide</span>':`<span class="pill mal">${x.tipo==='Dinero'?money(x.dif1):`${x.dif1>0?'+':''}${x.dif1} de 475 · ${x.dif2>0?'+':''}${x.dif2} de 1000`}</span>`}</div></div>`).join('')}</div>${r.pend?'<div class="mu">Otro administrador debe resolverlas desde la Bandeja.</div>':''}`,async()=>{},'Listo');go('mas')}
+ catch(e){toast(e.message,'err')}}
