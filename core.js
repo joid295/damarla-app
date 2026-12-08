@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.0';
+const VERSION='2.1';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,7 +73,7 @@ async function render(){const app=$('#app');let r=curRoute();
 /* ---- ventana emergente de formularios ---- */
 function sheet(title,body,onOk,okText='Guardar'){const d=document.createElement('div');
  d.style.cssText='position:fixed;inset:0;background:rgba(20,6,12,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center';
- d.innerHTML=`<div style="background:var(--bg2);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 16px 24px" class="col"><div class="row sp"><h2>${esc(title)}</h2><button class="back" id="sx">✕</button></div><div class="col" id="sb">${body}</div><div class="bar"><button class="btn sec" id="sc">Cancelar</button><button class="btn w" id="so">${okText}</button></div></div>`;
+ d.innerHTML=`<div style="background:var(--bg2);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 16px 24px" class="col"><div class="row sp"><h2>${esc(title)}</h2><button class="back" id="sx">✕</button></div><div class="col" id="sb">${body}</div><div class="bar" style="position:sticky;bottom:-24px;background:var(--bg2);padding:10px 0 24px;margin-bottom:-24px"><button class="btn sec" id="sc">Cancelar</button><button class="btn w" id="so">${okText}</button></div></div>`;
  document.body.append(d);const close=()=>d.remove();$('#sx').onclick=$('#sc').onclick=close;d.onclick=e=>{if(e.target===d)close()};
  $('#so').onclick=async()=>{const b=$('#so');b.disabled=true;try{const v={};d.querySelectorAll('[data-k]').forEach(el=>{v[el.dataset.k]=el.type==='checkbox'?el.checked:el.value});await onOk(v);close()}catch(e){toast(e.message,'err');b.disabled=false}}}
 function fld(k,l,o={}){const t=o.t||'text',v=o.v??'';
