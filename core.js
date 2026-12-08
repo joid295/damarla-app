@@ -1,0 +1,86 @@
+/* Damarla · núcleo: API, estado, utilidades, navegación */
+const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jq=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+const money=n=>(n<0?'−':'')+'$'+Math.abs(Number(n||0)).toFixed(2);
+const LS=localStorage, tryJ=(k,d)=>{try{return JSON.parse(LS[k]||'')??d}catch{return d}};
+const S={token:LS.dmToken||'',user:tryJ('dmUser',null),cola:tryJ('dmCola',[]),clientes:null,params:{}};
+const isAdmin=()=>S.user&&S.user.rol==='Admin';
+const ini=n=>String(n||'?').replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const fdate=d=>{if(!d)return'';const[y,m,dd]=String(d).slice(0,10).split('-');return `${dd} ${['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m]}`};
+const hoyISO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+const tone=e=>/VENC|MORA/i.test(e||'')?'mal':/L[ÍI]MITE|DEUDA/i.test(e||'')?'war':e==='OK'?'ok':'';
+const IC={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+ bag:'<path d="M6 8h12l1 12H5z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ card:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/>',
+ inbox:'<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>',
+ box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',
+ gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"/>',
+ truck:'<path d="M2 6h11v10H2zM13 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3.2 2.8 3.5 6"/>',
+ cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+ chart:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',leaf:'<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l7-7"/>',
+ wa:'<path d="M4 20l1.4-4.2A8 8 0 1 1 8.3 18.7z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .7c-.8-.4-1.6-1.2-2-2l.7-1-1-2z"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+ key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',book:'<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h12"/>'
+};
+const ico=(n,s)=>`<svg class="ic" ${s?`style="width:${s}px;height:${s}px"`:''} viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
+function bottle(ml,fill=.7,w){const big=ml===1000,id='b'+Math.random().toString(36).slice(2,7);
+ const top=big?56:24,h=big?120:96,ww=w||(big?48:56);const y=big?top+(1-fill)*60:top+(1-fill)*60;
+ return big?`<svg width="${ww}" height="${ww*2.5}" viewBox="0 0 48 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="M19 8h10v24c0 4 11 6 11 18v58a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V50c0-12 11-14 11-18z"/></clipPath><linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EE3158"/><stop offset="1" stop-color="#8E0F2F"/></linearGradient></defs><rect x="17" y="1" width="14" height="8" rx="2.5" fill="#2A1118"/><path d="M19 8h10v24c0 4 11 6 11 18v58a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V50c0-12 11-14 11-18z" fill="#F5E6E4"/><g clip-path="url(#${id})"><rect x="6" y="${100-fill*70}" width="36" height="90" fill="url(#${id}l)"/></g><rect x="12" y="68" width="24" height="26" rx="4" fill="#FFF7F2" fill-opacity=".94"/><text x="24" y="85" text-anchor="middle" font-size="8" font-weight="800" fill="#7B0F2E" font-family="Fraunces">1000</text></svg>`
+ :`<svg width="${ww}" height="${ww*1.71}" viewBox="0 0 56 96" aria-hidden="true"><defs><clipPath id="${id}"><path d="M22 7h12v10c0 4 14 6 14 20v47a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V37c0-14 14-16 14-20z"/></clipPath><linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EE3158"/><stop offset="1" stop-color="#8E0F2F"/></linearGradient></defs><rect x="21" y="1" width="14" height="7" rx="2.5" fill="#2A1118"/><path d="M22 7h12v10c0 4 14 6 14 20v47a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V37c0-14 14-16 14-20z" fill="#F5E6E4"/><g clip-path="url(#${id})"><rect x="6" y="${90-fill*66}" width="44" height="90" fill="url(#${id}l)"/></g><rect x="13" y="50" width="30" height="26" rx="4" fill="#FFF7F2" fill-opacity=".94"/><text x="28" y="67" text-anchor="middle" font-size="10" font-weight="800" fill="#7B0F2E" font-family="Fraunces">475</text></svg>`}
+const petal='<svg class="petal" width="260" height="260" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="#fff">'+[0,72,144,216,288].map(r=>`<path d="M0 0C-32-30-36-80 0-94C36-80 32-30 0 0z" transform="rotate(${r})"/>`).join('')+'</g></svg>';
+
+/* ---- red ---- */
+async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
+ if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
+ if(!d||d.ok===false)throw new Error((d&&d.error)||'Error del servidor');return d}
+const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
+function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
+async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
+ for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
+ S.cola=resto;guardarCola();if(ok)toast(ok+' registro(s) pendiente(s) enviados');}
+async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){S.cola.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
+async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
+function salir(silent){['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+
+/* ---- navegación ---- */
+const R={};
+function go(r,p){S.params=p||{};const h='#/'+r;if(location.hash===h)render();else location.hash=h}
+const back=()=>history.length>1?history.back():go('hoy');
+function curRoute(){return(location.hash.replace('#/','')||'hoy').split('?')[0]}
+function nav(r){const it=[['hoy','Hoy','home'],['vender','Vender','bag'],['cobrar','Cobrar','card'],['bandeja','Bandeja','inbox'],['stock','Stock','box']];
+ return `<div class="nav">${it.map(([k,t,i])=>`<a href="#/${k}" onclick="S.params={}" class="${r===k?'on':''}"><span>${ico(i)}${k==='bandeja'&&S.band>0?`<b>${S.band}</b>`:''}</span>${t}</a>`).join('')}</div>`}
+const head=(t,sub)=>`<div class="row"><button class="back" onclick="back()" aria-label="Volver">${ico('back')}</button><h2 class="f1">${esc(t)}</h2>${sub||''}</div>`;
+async function render(){const app=$('#app');let r=curRoute();
+ if(!S.token&&r!=='login'){location.hash='#/login';return}
+ if(S.token&&r==='login'){location.hash='#/hoy';return}
+ if(S.user&&S.user.cambiar&&r!=='pin'){location.hash='#/pin';return}
+ const f=R[r]||R.hoy;app.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+ try{const html=await f(S.params||{});if(curRoute()!==r)return;app.innerHTML=html;window.scrollTo(0,0);if(R[r+'_after'])R[r+'_after']()}
+ catch(e){app.innerHTML=`<div class="card"><b>No se pudo cargar</b><p class="mu">${esc(e.message)}</p><button class="btn" onclick="render()">Reintentar</button></div>`}
+ const n=$('#nav');n.innerHTML=S.token&&r!=='login'&&r!=='pin'?nav(['hoy','vender','cobrar','bandeja','stock'].includes(r)?r:''):''}
+/* ---- ventana emergente de formularios ---- */
+function sheet(title,body,onOk,okText='Guardar'){const d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;background:rgba(20,6,12,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center';
+ d.innerHTML=`<div style="background:var(--bg2);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 16px 24px" class="col"><div class="row sp"><h2>${esc(title)}</h2><button class="back" id="sx">✕</button></div><div class="col" id="sb">${body}</div><div class="bar"><button class="btn sec" id="sc">Cancelar</button><button class="btn w" id="so">${okText}</button></div></div>`;
+ document.body.append(d);const close=()=>d.remove();$('#sx').onclick=$('#sc').onclick=close;d.onclick=e=>{if(e.target===d)close()};
+ $('#so').onclick=async()=>{const b=$('#so');b.disabled=true;try{const v={};d.querySelectorAll('[data-k]').forEach(el=>{v[el.dataset.k]=el.type==='checkbox'?el.checked:el.value});await onOk(v);close()}catch(e){toast(e.message,'err');b.disabled=false}}}
+function fld(k,l,o={}){const t=o.t||'text',v=o.v??'';
+ if(t==='sel')return `<div><label>${l}</label><select data-k="${k}">${o.opts.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`}).join('')}</select></div>`;
+ if(t==='chk')return `<label style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:var(--tx)"><input type="checkbox" data-k="${k}" ${v?'checked':''} style="width:24px;height:24px">${l}</label>`;
+ if(t==='area')return `<div><label>${l}</label><textarea data-k="${k}" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea></div>`;
+ return `<div><label>${l}</label><input data-k="${k}" type="${t==='num'?'number':t}" ${t==='num'?'inputmode="decimal" step="any" min="0"':''} value="${esc(v)}" placeholder="${esc(o.ph||'')}"></div>`}
+const num=v=>(v===''||v==null)?0:Number(String(v).replace(',','.'))||0;
+function wa(tel,msg){let t=String(tel||'').replace(/\D/g,'');if(!t)return null;if(t.startsWith('0'))t='593'+t.slice(1);else if(t.length===9)t='593'+t;return `https://wa.me/${t}?text=${encodeURIComponent(msg||'')}`}
+window.addEventListener('hashchange',render);window.addEventListener('online',vaciarCola);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
