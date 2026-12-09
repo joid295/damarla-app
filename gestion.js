@@ -124,7 +124,10 @@ let HD=null;R.historial=async()=>{HD=HD||hoyISO();const h=await llamar('historia
 
 /* ---------- ANULAR (sin borrar) ---------- */
 const ANUL=/^(VTA|COB|RUT|AJU|PRD|ESP|BON|CAJ|PER|LIB)-\d{5}$/;
-function anular(id){sheet('Anular '+id,`<div class="alert">${ico('warn')}<div>No se borra: queda marcado como anulado, con tu nombre y el motivo, y se revierte lo que movió (stock, saldos, deuda).</div></div>`+fld('motivo','Motivo',{t:'area',ph:'¿Por qué se anula?'}),async v=>{if(!v.motivo.trim()&&isAdmin())throw new Error('Escribe el motivo.');await llamar('anular',{id,motivo:v.motivo});toast('Anulado: '+id);render()},'Anular')}
+function anular(id,rapido){
+ if(rapido){if(!confirm('¿Deshacer '+id+'? Queda anulado y se revierte lo que movió.'))return;llamar('anular',{id,motivo:'Deshecho al momento (error al registrar)'}).then(()=>{toast('Anulado: '+id);render()}).catch(e=>toast(e.message,'err'));return}
+ const M=['Error al registrar','Registro duplicado','Cliente canceló','Prueba'];
+ sheet('Anular '+id,`<div class="mu">Toca un motivo y se anula al instante. No se borra: queda marcado, con tu nombre, y se revierte lo que movió.</div><div class="col">${M.map(m=>`<button class="btn sec" onclick="document.querySelector('[data-k=motivo]').value='${m}';document.getElementById('so').click()">${m}</button>`).join('')}</div>`+fld('motivo','Otro motivo',{t:'area',ph:'Escríbelo y toca Anular'}),async v=>{if(!v.motivo.trim())throw new Error('Toca un motivo o escribe uno.');await llamar('anular',{id,motivo:v.motivo});toast('Anulado: '+id);render()},'Anular')}
 
 /* ---------- HISTORIAL: tocar un movimiento ---------- */
 function movAcc(id,anulado){if(!ANUL.test(id))return;const fo=/^(VTA|COB|LIB|CAJ|ESP)-/.test(id),cl=()=>"document.querySelector('[id=sx]').click();";
