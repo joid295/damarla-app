@@ -92,7 +92,7 @@ const DEMO=new URLSearchParams(location.search).has('demo');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-const S={ced:'',locales:[],loc:null,view:'entrada',c475:0,c1000:0,para:'',nota:'',editing:false,busy:false,err:'',nota_on:false};
+const S={ced:'',locales:[],loc:null,view:'entrada',c475:0,c1000:0,para:'',nota:'',nombre:'',editing:false,busy:false,err:'',nota_on:false};S.nombre=(LS.get('dm_nom')||'');
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const dt=iso=>{const[a,b,c]=String(iso).slice(0,10).split('-').map(Number);return new Date(a,b-1,c,12)};
 const fdia=iso=>{const d=dt(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MES[d.getMonth()]};
@@ -113,7 +113,7 @@ let _d={act:null};
 function demo(accion,x){return new Promise(res=>setTimeout(()=>{
   const loc=n=>({cliente:n,activo:_d.act,historial:[{id:'PED-9',estado:'Cumplido',para:'2026-12-03',c475:24,c1000:2},{id:'PED-8',estado:'Cumplido',para:'2026-11-26',c475:24,c1000:0}],siempre:{c475:24,c1000:2}});
   if(accion==='entrar')return res({ok:true,locales:[loc('Tienda Don Pepe · Centro'),loc('Tienda Don Pepe · Mercado')]});
-  if(accion==='pedir'||accion==='cambiar'){const ch=accion==='cambiar';const d=new Date();d.setDate(d.getDate()+1);_d.act={id:'PED-DEMO',c475:+x.c475||0,c1000:+x.c1000||0,para:x.para,notas:x.nota,cambios:ch?1:0,puede_cambiar:!ch,limite:iso(new Date(dt(x.para).getTime()-864e5))+'T18:00'};return res({ok:true,id:'PED-DEMO',local:loc(x.cliente||S.loc.cliente)})}
+  if(accion==='pedir'||accion==='cambiar'){const ch=accion==='cambiar';const d=new Date();d.setDate(d.getDate()+1);_d.act={id:'PED-DEMO',c475:+x.c475||0,c1000:+x.c1000||0,para:x.para,notas:x.nota,solicitante:x.nombre,cambios:ch?1:0,puede_cambiar:!ch,limite:iso(new Date(dt(x.para).getTime()-864e5))+'T18:00'};return res({ok:true,id:'PED-DEMO',local:loc(x.cliente||S.loc.cliente)})}
   res({ok:false,error:'Demo'})},600))}
 
 /* ---------- vistas ---------- */
@@ -138,7 +138,7 @@ async function entrar(auto){
 function vLocales(){S.view='locales';setHero('¿Para qué local?','Elige el local que va a recibir el pedido.');
   view(`<div class="card"><div class="who"><b>Tus locales</b><a href="#" onclick="salir();return false">Salir</a></div>${S.locales.map((l,i)=>`<button class="loc" onclick="elegir(${i})"><div class="av">${esc(ini(l.cliente))}</div><div class="f1">${esc(l.cliente)}${l.activo?`<small>Tiene un pedido pendiente</small>`:''}</div><span style="color:var(--hib);font-size:22px">›</span></button>`).join('')}</div>`,false)}
 function elegir(i){S.loc=S.locales[i];home()}
-function salir(){LS.del('dm_ced');S.ced='';S.locales=[];S.loc=null;S.err='';vEntrada()}
+function salir(){LS.del('dm_ced');LS.del('dm_nom');S.nombre='';S.ced='';S.locales=[];S.loc=null;S.err='';vEntrada()}
 function home(){const l=S.loc;S.editing=false;
   if(l.activo)return vPedido();
   S.c475=0;S.c1000=0;S.para='';S.nota='';S.nota_on=false;vForm()}
@@ -147,7 +147,7 @@ function vPedido(msg){const l=S.loc,a=l.activo;S.view='pedido';setHero('Ya tenem
   const lim=a.limite?`${fdia(a.limite.slice(0,10))} a las 6 p. m.`:'';
   view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b>${S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>'}</div>
   ${msg||''}<div class="k">Tu pedido</div><div class="line" style="border:0;padding-bottom:4px"><h2 style="font-size:24px">${esc(q(a.c475,a.c1000))}</h2><span class="pill wait">Recibido</span></div>
-  <div class="mu">Para el <b style="color:var(--vino)">${a.para?esc(fdia(a.para)):'—'}</b></div>${a.notas?`<div class="mu" style="margin-top:6px">“${esc(a.notas)}”</div>`:''}
+  <div class="mu">Para el <b style="color:var(--vino)">${a.para?esc(fdia(a.para)):'—'}</b></div>${a.solicitante?`<div class="mu" style="margin-top:6px">Lo pidió <b>${esc(a.solicitante)}</b></div>`:''}${a.notas?`<div class="mu" style="margin-top:6px">“${esc(a.notas)}”</div>`:''}
   <div style="margin-top:18px">${a.puede_cambiar?`<button class="btn sec" onclick="editar()">Cambiar mi pedido</button><p class="mu" style="margin:10px 4px 0;text-align:center">Puedes cambiarlo una sola vez, hasta el ${esc(lim)}</p>`:`<div class="mu" style="text-align:center;background:#F9F1EA;border-radius:16px;padding:12px">${a.cambios>=1?'Ya cambiaste este pedido una vez.':'Ya pasó la hora para cambiarlo.'} Si necesitas algo más, habla con tu asesor de Damarla.</div>`}</div></div>
   ${hist(l)}`,false)}
 function hist(l){if(!l.historial||!l.historial.length)return'';return `<div class="card"><div class="k" style="margin-bottom:6px">Pedidos anteriores</div>${l.historial.map(h=>`<div class="line"><div><b>${esc(q(h.c475,h.c1000))}</b><div class="mu">${h.para?esc(fdia(h.para)):''}</div></div><span class="pill ${h.estado==='Cumplido'?'ok':'no'}">${h.estado==='Cumplido'?'Entregado':h.estado==='Cancelado'?'Cancelado':esc(h.estado)}</span></div>`).join('')}</div>`}
@@ -172,18 +172,19 @@ function vForm(){S.view='form';const l=S.loc;
   <div class="chips" style="margin:-8px 0 0 88px">${[6,12,24].map(n=>`<button class="chip" onclick="set('c1000',${n})">${n}</button>`).join('')}</div></div>
   <div class="card"><div class="k" style="margin-bottom:8px">¿Para qué día?</div><div class="days">${days.map((d,i)=>{const v=iso(d);return `<button class="day ${S.para===v?'on':''}" onclick="dia('${v}')"><span>${i===0?'Mañana':DIAS[d.getDay()].slice(0,3)}</span><b>${d.getDate()}</b><span>${MES[d.getMonth()].slice(0,3)}</span></button>`}).join('')}</div>
   <label style="margin-top:6px">¿Otro día?</label><input type="date" id="otro" min="${iso(t)}" max="${iso(max)}" value="${S.para&&!days.some(d=>iso(d)===S.para)?S.para:''}" onchange="dia(this.value)" style="font-size:16px">
-  ${S.nota_on?`<label style="margin-top:14px">Nota (opcional)</label><textarea id="nota" rows="2" maxlength="200" placeholder="Ej: dejar con el guardia, después de las 3…" oninput="S.nota=this.value">${esc(S.nota)}</textarea>`:`<button class="chip" style="margin-top:14px" onclick="S.nota_on=true;vForm()">＋ Agregar una nota</button>`}
+  <label for="nom" style="margin-top:14px">¿Quién hace el pedido?</label><input id="nom" type="text" maxlength="60" autocomplete="name" placeholder="Tu nombre" value="${esc(S.nombre)}" oninput="S.nombre=this.value;LS.set('dm_nom',this.value);upd()" style="font-size:16px">
+  ${S.nota_on?`<label style="margin-top:14px">Nota (opcional)</label><textarea id="nota" rows="2" maxlength="200" oninput="S.nota=this.value">${esc(S.nota)}</textarea>`:`<button class="chip" style="margin-top:14px" onclick="S.nota_on=true;vForm()">＋ Agregar una nota</button>`}
   <div id="ferr"></div></div>`,true)}
 function cant(k,v){S[k]=Math.min(999,parseInt(String(v).replace(/\D/g,''),10)||0);const el=k==='c475'?'#b475':'#b1000';$(el).innerHTML=bottle(k==='c475'?475:1000,S[k],k==='c475'?'a':'b');upd()}
 function set(k,n){S[k]=n;const i=$(k==='c475'?'#q475':'#q1000');i.value=n;cant(k,n)}
 function siempre(){S.c475=S.loc.siempre.c475||0;S.c1000=S.loc.siempre.c1000||0;vForm()}
 function dia(v){if(!v)return;S.para=v;document.querySelectorAll('.day').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="dia('"+v+"')"));const o=$('#otro');if(o&&!document.querySelector('.day.on'))o.value=v;else if(o)o.value='';upd()}
-function upd(){const s=$('#sum'),g=$('#go');if(!s)return;const ok=(S.c475+S.c1000)>0&&S.para;
-  s.textContent=(S.c475+S.c1000)>0?q(S.c475,S.c1000)+(S.para?' · '+fdia(S.para):' · elige el día'):'Escribe cuántas botellas quieres';
+function upd(){const s=$('#sum'),g=$('#go');if(!s)return;const ok=(S.c475+S.c1000)>0&&S.para&&S.nombre.trim().length>=2;
+  s.textContent=(S.c475+S.c1000)>0?q(S.c475,S.c1000)+(S.para?' · '+fdia(S.para):' · elige el día'):'Escribe cuántas botellas quieres';if((S.c475+S.c1000)>0&&S.para&&S.nombre.trim().length<2)s.textContent='Escribe tu nombre para enviar el pedido';
   g.disabled=!ok||S.busy;g.textContent=S.busy?'Enviando…':(S.editing?'Guardar el cambio':'Hacer mi pedido')}
 async function enviar(){
-  if(!((S.c475+S.c1000)>0&&S.para)||S.busy)return;S.busy=true;upd();$('#ferr').innerHTML='';
-  const r=await api(S.editing?'cambiar':'pedir',{cliente:S.loc.cliente,id:S.editing?S.loc.activo.id:'',c475:S.c475,c1000:S.c1000,para:S.para,nota:S.nota});
+  if(!((S.c475+S.c1000)>0&&S.para&&S.nombre.trim().length>=2)||S.busy)return;S.busy=true;upd();$('#ferr').innerHTML='';
+  const r=await api(S.editing?'cambiar':'pedir',{cliente:S.loc.cliente,id:S.editing?S.loc.activo.id:'',c475:S.c475,c1000:S.c1000,para:S.para,nota:S.nota,nombre:S.nombre.trim()});
   S.busy=false;
   if(!r.ok){upd();if(r.local){S.loc=r.local;const i=S.locales.findIndex(x=>x.cliente===r.local.cliente);if(i>=0)S.locales[i]=r.local;return vPedido(`<div class="err" style="margin:0 0 14px">⚠️ <span>${esc(r.error)}</span></div>`)}
     $('#ferr').innerHTML=`<div class="err">⚠️ <span>${esc(r.error||'No se pudo enviar. Intenta de nuevo.')}</span></div>`;return}
