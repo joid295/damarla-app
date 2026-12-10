@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.15';
+const VERSION='2.16';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -83,7 +83,7 @@ function sheet(title,body,onOk,okText='Guardar'){const d=document.createElement(
  d.style.cssText='position:fixed;inset:0;background:rgba(20,6,12,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center';
  d.innerHTML=`<div style="background:var(--bg2);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 16px 24px" class="col"><div class="row sp"><h2>${esc(title)}</h2><button class="back" id="sx">✕</button></div><div class="col" id="sb">${body}</div><div class="bar" style="position:sticky;bottom:-24px;background:var(--bg2);padding:10px 0 24px;margin-bottom:-24px"><button class="btn sec" id="sc">Cancelar</button><button class="btn w" id="so">${okText}</button></div></div>`;
  document.body.append(d);const close=()=>d.remove();$('#sx').onclick=$('#sc').onclick=close;d.onclick=e=>{if(e.target===d)close()};
- $('#so').onclick=async()=>{const b=$('#so');b.disabled=true;try{const v={};d.querySelectorAll('[data-k]').forEach(el=>{v[el.dataset.k]=el.type==='checkbox'?el.checked:el.value});const r=await onOk(v);if(r===false){b.disabled=false;return}close()}catch(e){toast(e.message,'err');b.disabled=false}}}
+ $('#so').onclick=async()=>{const b=$('#so');b.disabled=true;try{const v={};d.querySelectorAll('[data-k]').forEach(el=>{v[el.dataset.k]=el.type==='checkbox'?el.checked:el.value});const r=await onOk(v);if(r===false){b.disabled=false;return}close()}catch(e){toast(e.message,'err');let x=d.querySelector('#serr');if(!x){x=document.createElement('div');x.id='serr';x.className='err';x.style.cssText='margin:0 0 8px;padding:10px 14px;border-radius:14px;color:#fff;font-weight:700;font-size:14px';d.querySelector('.bar').before(x)}x.textContent='⚠️ '+e.message;b.disabled=false}}}
 function fld(k,l,o={}){const t=o.t||'text',v=o.v??'';
  if(t==='sel')return `<div><label>${l}</label><select data-k="${k}">${o.opts.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`}).join('')}</select></div>`;
  if(t==='chk')return `<label style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:var(--tx)"><input type="checkbox" data-k="${k}" ${v?'checked':''} style="width:24px;height:24px">${l}</label>`;
