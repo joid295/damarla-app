@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.17';
+const VERSION='2.18';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -88,7 +88,7 @@ function fld(k,l,o={}){const t=o.t||'text',v=o.v??'';
  if(t==='sel')return `<div><label>${l}</label><select data-k="${k}">${o.opts.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`}).join('')}</select></div>`;
  if(t==='chk')return `<label style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;color:var(--tx)"><input type="checkbox" data-k="${k}" ${v?'checked':''} style="width:24px;height:24px">${l}</label>`;
  if(t==='area')return `<div><label>${l}</label><textarea data-k="${k}" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea></div>`;
- return `<div><label>${l}</label><input data-k="${k}" type="${t==='num'?'number':t}" ${t==='num'?'inputmode="decimal" step="any" min="0"':''} value="${esc(v)}" placeholder="${esc(o.ph||'')}"></div>`}
+ return `<div><label>${l}</label><input data-k="${k}" type="${t==='num'?'text':t}" ${t==='num'?'inputmode="decimal" autocomplete="off" enterkeyhint="done"':''} value="${esc(v)}" placeholder="${esc(o.ph||'')}"></div>`}
 const num=v=>(v===''||v==null)?0:Number(String(v).replace(',','.'))||0;
 function wa(tel,msg){let t=String(tel||'').replace(/\D/g,'');if(!t)return null;if(t.startsWith('0'))t='593'+t.slice(1);else if(t.length===9)t='593'+t;return `https://wa.me/${t}?text=${encodeURIComponent(msg||'')}`}
 window.addEventListener('hashchange',render);window.addEventListener('online',vaciarCola);
