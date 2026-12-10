@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.13';
+const VERSION='2.14';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,6 +50,14 @@ async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];le
  S.cola=resto;guardarCola();if(ok)toast(ok+' registro(s) pendiente(s) enviados');}
 async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){S.cola.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- CONSTANCIA: deja claro qué se hizo ---------- */
+function hecho(titulo,filas,id,nota){
+ const d=document.createElement('div');d.className='hecho-bg';const can=id&&typeof ANUL!=='undefined'&&ANUL.test(id);
+ d.innerHTML=`<div class="hecho"><svg class="hk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)"/><path d="M30 52l14 14 27-30" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <h2>${esc(titulo)}</h2>${id?`<div class="hid">${esc(id)}</div>`:''}<div class="hrows">${(filas||[]).filter(f=>f&&f[1]!==''&&f[1]!=null&&f[1]!==false).map(([k,v])=>`<div class="hr"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+ ${nota?`<div class="mu" style="margin-top:10px;text-align:center">${esc(nota)}</div>`:''}<div class="col" style="margin-top:16px"><button class="btn" id="hok">Listo</button>${can?`<button class="btn sec" id="hun" style="color:var(--mal)">Deshacer esto</button>`:''}</div></div>`;
+ document.body.append(d);const close=()=>d.remove();$('#hok').onclick=close;const u=$('#hun');if(u)u.onclick=()=>{close();anular(id,true)};d.onclick=e=>{if(e.target===d)close()}}
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
 function salir(silent){if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}

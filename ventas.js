@@ -89,7 +89,11 @@ async function vGuardar(){const b=$('#vb');b.disabled=true;try{let r;if(V.modo==
  if(V.modo==='Venta'){const dg=String(V.fac||'').replace(/\D/g,''),fa=V.info.con_factura&&dg.length>4?dg:'',f4=V.info.con_factura&&dg.length===4?dg:'';
   r=await conAut(enviar,'registrar_venta',{cliente:V.cliente,c475:V.c475,c1000:V.c1000,d475:V.d475,d1000:V.d1000,b475:V.info.acumula_descuento?V.b475:0,b1000:V.info.acumula_descuento?V.b1000:0,cobrado:cob,metodo:V.metodo,origen:V.origen,notas:V.notas,factura:fa,factura_ult4:f4,retencion:vRet(),cuenta_transf:isAdmin()&&V.metodo==='Transferencia'&&cob>0?V.cuenta||'':'',comprobante:V.metodo==='Transferencia'?V.comp||'':'',fecha:isAdmin()&&V.fecha&&V.fecha!==hoyISO()?V.fecha:undefined,uid:V.uid})}
  else r=await conAut(enviar,'registrar_especial',{tipo:V.modo,cliente:V.cliente,c475:V.c475,c1000:V.c1000,dan475:V.dan475,dan1000:V.dan1000,motivo:V.motivo||'Dañado',origen:V.origen,notas:V.notas,uid:V.uid});
- if(V.modo==='Venta'&&r.id&&!r.offline)await subirFoto(r.id,'vta');toast(r.offline?'Guardada sin señal':`${V.modo==='Venta'?'Venta':V.modo} ${r.id||''} registrada${r.total!=null&&V.modo==='Venta'?' · '+money(r.total):''}`);S.clientes=null;V=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
+ if(V.modo==='Venta'&&r.id&&!r.offline)await subirFoto(r.id,'vta');
+ const HV=V,esV=HV.modo==='Venta',ac=HV.info.acumula_descuento,dev=fq(HV.d475,HV.d1000);
+ const fil=r.offline?[['Cliente',HV.cliente],['Botellas',fq(HV.c475,HV.c1000)]]:esV?[['Cliente',HV.cliente],['Botellas entregadas',fq(HV.c475,HV.c1000)],['Del saldo (sin costo)',ac&&(HV.b475||HV.b1000)?fq(HV.b475,HV.b1000):''],['Envases devueltos',(HV.d475||HV.d1000)?dev+(ac?' · se suman a su saldo':' · descontados'):''],['Total',money(r.total)],['Cobrado ahora',cob>0?money(cob)+' · '+HV.metodo:'Nada: a crédito'],['Retención',r.retencion>0?money(r.retencion):''],['Queda debiendo',r.credito>0?money(r.credito):'Nada'],['Stock baja de',HV.origen||'Camioneta'],['Factura',HV.info.con_factura&&r.factura?(HV.fac?'Anotada':'Pendiente de número'):'']]:[['Cliente',HV.cliente],['Entregadas',fq(HV.c475,HV.c1000)],['Dañadas recibidas',(HV.dan475||HV.dan1000)?fq(HV.dan475,HV.dan1000):''],['Stock baja de',HV.origen||'Camioneta']];
+ S.clientes=null;V=null;go('hoy');
+ hecho(r.offline?'Guardada sin señal':esV?'Venta registrada':HV.modo+' registrado',fil,r.offline?null:r.id,r.offline?'Se enviará sola cuando vuelva el internet.':'')}catch(e){toast(e.message,'err');b.disabled=false}}
 
 /* ---------- COBRAR ---------- */
 let C=null;
@@ -114,7 +118,8 @@ function vCobro(){const e=C.e,tot=C.ef+C.tr+C.rt,sel=Object.keys(C.sel).filter(k
 function cobTot(){const t=C.ef+C.tr+C.rt;$('#ctot').textContent=money(t);$('#cres').textContent='Quedaría debiendo '+money(Math.max(0,C.e.deuda-t))}
 async function cGuardar(){const b=$('#cb');b.disabled=true;try{const sel=Object.keys(C.sel).filter(k=>C.sel[k]);
  const r=await llamar('registrar_cobro',{cliente:C.cliente,efectivo:C.ef,transferencia:C.tr,retencion:C.rt,ventas:sel,anterior:C.ant,notas:C.nt,cuenta_transf:isAdmin()&&C.tr>0?C.cta||'':'',fecha:isAdmin()&&C.fecha&&C.fecha!==hoyISO()?C.fecha:undefined});
- await subirFoto(r.id,'cob');toast(`Cobro ${r.id} registrado`);S.clientes=null;C=null;go('hoy')}catch(e){toast(e.message,'err');b.disabled=false}}
+ await subirFoto(r.id,'cob');const HC=C;S.clientes=null;C=null;go('hoy');
+ hecho('Cobro registrado',[['Cliente',HC.cliente],['Efectivo',HC.ef>0?money(HC.ef):''],['Transferencia',HC.tr>0?money(HC.tr):''],['Retención',HC.rt>0?money(HC.rt):''],['Total cobrado',money(HC.ef+HC.tr+HC.rt)],['Se aplicó a',sel.length?sel.join(', '):HC.ant?'La deuda anterior':'Sus notas, de la más antigua a la más nueva'],['Le queda debiendo',r.deuda!=null?money(r.deuda):'']],r.id)}catch(e){toast(e.message,'err');b.disabled=false}}
 
 R.hoy_after=async()=>{const el=document.getElementById('undo');if(!el)return;try{const u=await llamar('ultimos_mios');if(!u.items.length)return;
  el.innerHTML=`<div class="card"><h3>Lo último que registraste</h3><div class="mu" style="margin:-4px 0 6px">Puedes deshacerlo durante 30 min</div>${u.items.map(i=>`<div class="line"><div class="f1"><b>${esc(i.tipo)} ${esc(i.id)}</b><div class="mu">${esc(fqs(i.desc))} · hace ${i.hace_min} min</div></div><button class="btn sec sm" onclick="anular('${i.id}',true)">Deshacer</button></div>`).join('')}</div>`}catch(e){}};
