@@ -39,7 +39,7 @@ let pickFn=null,pickSort='';
 async function pickInit(id,fn,sort){await clientes();pickFn=fn;pickSort=sort||'';pickFilter(id)}
 function pickFilter(id){const q=($('#'+id).value||'').toLowerCase();let l=(S.clientes||[]).filter(c=>!q||c.cliente.toLowerCase().includes(q));
  if(pickSort==='deuda')l=l.filter(c=>c.deuda>0.004||q);l=l.sort((a,b)=>String(a.cliente).localeCompare(String(b.cliente),'es',{sensitivity:'base',ignorePunctuation:true}));
- $('#'+id+'_l').innerHTML=l.slice(0,25).map(c=>`<div class="item" onclick="pickFn('${jq(c.cliente)}')"><div class="av s ${tone(c.estado)==='mal'?'':tone(c.estado)==='war'?'war':'inf'}">${ini(c.cliente)}</div><div class="f1"><b>${esc(c.cliente)}</b><div class="mu">${c.ultima_compra?'Última compra '+fdate(c.ultima_compra):'Sin compras'}</div></div><div style="text-align:right">${c.deuda>0.004?`<div class="fr" style="font-weight:700;color:var(--mal)">${money(c.deuda)}</div>`:''}<span class="pill ${tone(c.estado)}">${esc(c.estado)}</span></div></div>`).join('')||'<div class="empty">Sin resultados</div>'}
+ $('#'+id+'_l').innerHTML=l.map(c=>`<div class="item" onclick="pickFn('${jq(c.cliente)}')"><div class="av s ${tone(c.estado)==='mal'?'':tone(c.estado)==='war'?'war':'inf'}">${ini(c.cliente)}</div><div class="f1"><b>${esc(c.cliente)}</b><div class="mu">${c.ultima_compra?'Última compra '+fdate(c.ultima_compra):'Sin compras'}</div></div><div style="text-align:right">${c.deuda>0.004?`<div class="fr" style="font-weight:700;color:var(--mal)">${money(c.deuda)}</div>`:''}<span class="pill ${tone(c.estado)}">${esc(c.estado)}</span></div></div>`).join('')||'<div class="empty">Sin resultados</div>'}
 
 /* ---------- VENDER ---------- */
 let V=null;
