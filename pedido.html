@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4A0D22"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Haz tu pedido · Damarla</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--vino:#7B0F2E;--hond:#4A0D22;--hib:#C8143F;--oro:#F0B24A;--crema:#FAF3EA;--bd:#EEDFD3;--tx:#2A1118;--mu:#75606A;--ok:#1F7A57;--okb:#E3F3EB;--mal:#C8143F;--malb:#FDE7EC;--sh:0 14px 30px rgba(58,11,28,.10);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--crema)}
+body{margin:0;min-height:100vh;color:var(--tx);font:500 16px Manrope,system-ui,sans-serif;background:var(--crema)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;letter-spacing:-.02em}
+button{font-family:inherit;cursor:pointer;border:0}
+.hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 85% 0,#B3163F 0,#7B0F2E 45%,#3E0A1C 100%);padding:calc(env(safe-area-inset-top) + 22px) 22px 64px;border-radius:0 0 38px 38px}
+.hero .logo{display:flex;align-items:center;gap:10px;font:700 17px Fraunces,serif;letter-spacing:.01em}
+.hero .logo img{width:40px;height:40px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.hero h1{font-size:34px;line-height:1.05;margin-top:26px;max-width:11em}
+.hero p{margin:10px 0 0;opacity:.85;font-weight:600;font-size:15px;max-width:19em}
+.petal{position:absolute;top:-30px;width:13px;height:17px;background:radial-gradient(circle at 30% 30%,#FF7C98,#B3163F);border-radius:70% 0 70% 0;opacity:0;animation:fall linear infinite;will-change:transform}
+@keyframes fall{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:0}12%{opacity:.85}100%{transform:translate3d(var(--dx),330px,0) rotate(600deg);opacity:0}}
+main{max-width:520px;margin:-40px auto 0;padding:0 16px 150px;position:relative}
+.v{animation:in .55s var(--ease) both}
+@keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.card{background:#fff;border:1px solid var(--bd);border-radius:28px;padding:20px;box-shadow:var(--sh)}
+.card+.card{margin-top:14px}
+.k{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mu);text-transform:uppercase}
+.mu{color:var(--mu);font-size:14px;font-weight:600}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mu);text-transform:uppercase;margin:0 0 6px 2px}
+input,textarea{width:100%;font:600 18px Manrope,sans-serif;color:var(--tx);background:#FFFBF7;border:1.5px solid var(--bd);border-radius:18px;padding:15px 16px;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus{border-color:var(--hib);box-shadow:0 0 0 4px rgba(200,20,63,.12)}
+.big-in{font:700 26px Fraunces,serif;letter-spacing:.08em;text-align:center;padding:18px 12px}
+.btn{width:100%;min-height:56px;border-radius:20px;color:#fff;font:800 17px Manrope,sans-serif;background:linear-gradient(160deg,#B3163F,#6B0D28);box-shadow:0 12px 24px rgba(123,15,46,.35);transition:transform .15s var(--ease),opacity .2s;position:relative;overflow:hidden}
+.btn:active{transform:scale(.97)}.btn[disabled]{opacity:.55;box-shadow:none}
+.btn.sec{background:#fff;color:var(--vino);border:1.5px solid var(--bd);box-shadow:none}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);animation:shine 3.2s infinite 1.2s}
+.btn.sec::after,.btn[disabled]::after{display:none}
+@keyframes shine{to{transform:translateX(120%)}}
+.err{display:flex;gap:10px;align-items:flex-start;background:var(--malb);color:#8E1030;border-radius:16px;padding:12px 14px;font-weight:700;font-size:14.5px;animation:in .35s var(--ease) both;margin-top:12px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600;font-size:14.5px;color:var(--mu)}
+.chk input{width:22px;height:22px;accent-color:var(--hib);padding:0}
+.loc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--bd);border-radius:22px;padding:16px;margin-top:10px;transition:transform .2s var(--ease),border-color .2s;font:700 17px Manrope,sans-serif;color:var(--tx)}
+.loc:active{transform:scale(.98);border-color:var(--hib)}
+.loc .av{width:46px;height:46px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px Fraunces,serif;background:linear-gradient(135deg,#7B0F2E,#C8143F)}
+.loc small{display:block;color:var(--mu);font-weight:600;font-size:13px;margin-top:2px}
+.prod{display:flex;align-items:center;gap:14px}
+.bot{width:74px;flex:none}
+.bot svg{display:block;width:100%;height:auto;overflow:visible}
+.liq{transition:transform .8s var(--ease)}
+.wave{animation:wave 3.2s linear infinite}
+@keyframes wave{to{transform:translateX(-48px)}}
+.prod .f1{flex:1;min-width:0}
+.prod h3{font-size:23px}
+.qin{font:700 34px Fraunces,serif;text-align:center;width:112px;padding:10px 6px;border-radius:20px}
+.chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.chip{background:#F6ECE4;color:var(--vino);font:800 13px Manrope,sans-serif;padding:8px 13px;border-radius:99px;transition:transform .15s,background .2s}
+.chip:active{transform:scale(.94)}
+.days{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 10px;margin:0 -4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;scroll-snap-align:start;min-width:74px;text-align:center;background:#FFFBF7;border:1.5px solid var(--bd);border-radius:20px;padding:11px 8px;color:var(--tx);transition:all .25s var(--ease)}
+.day b{display:block;font:700 22px Fraunces,serif;line-height:1.1}.day span{font-size:12px;font-weight:800;color:var(--mu);letter-spacing:.04em;text-transform:uppercase}
+.day.on{background:linear-gradient(160deg,#B3163F,#6B0D28);border-color:transparent;color:#fff;transform:translateY(-3px);box-shadow:0 10px 20px rgba(123,15,46,.3)}.day.on span{color:#FFD6DF}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(180deg,rgba(250,243,234,0),var(--crema) 28%);z-index:5}
+.bar>div{max-width:520px;margin:0 auto}
+.sum{font-weight:700;font-size:14px;color:var(--vino);text-align:center;margin-bottom:9px;min-height:20px}
+.pill{display:inline-block;font-weight:800;font-size:12.5px;padding:5px 11px;border-radius:99px}
+.pill.ok{background:var(--okb);color:var(--ok)}.pill.wait{background:#FFF0D6;color:#8A4F00}.pill.no{background:#F1E6E2;color:var(--mu)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #F1E6E2}
+.line:first-child{border-top:0}
+.who{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.who a{color:var(--hib);font-weight:800;font-size:14px;text-decoration:none}
+.done{text-align:center;padding:26px 20px 24px;position:relative;overflow:hidden}
+.done svg.ck{width:92px;height:92px}
+.ck circle{stroke-dasharray:283;stroke-dashoffset:283;animation:draw .8s var(--ease) .1s forwards}
+.ck path{stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s var(--ease) .75s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.burst{position:absolute;left:50%;top:70px;width:13px;height:17px;border-radius:70% 0 70% 0;background:radial-gradient(circle at 30% 30%,#FF7C98,#B3163F);animation:burst 1.5s var(--ease) forwards;opacity:0}
+@keyframes burst{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1) rotate(var(--r));opacity:0}}
+.sk{height:90px;border-radius:24px;background:linear-gradient(100deg,#F3E7DD 30%,#FBF4EC 50%,#F3E7DD 70%);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.foot{text-align:center;margin:22px 0 0;color:var(--mu);font-size:13px;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.petal,.burst{display:none}}
+</style></head>
+<body>
+<header class="hero" id="hero"><div class="logo"><img src="icon-192.png" alt=""><span>Damarla</span></div>
+<h1 id="h1">Haz tu pedido</h1><p id="hp">En menos de un minuto. Tu té llega el día que elijas.</p></header>
+<main id="app"></main>
+<div class="bar" id="bar" hidden><div><div class="sum" id="sum"></div><button class="btn" id="go" onclick="enviar()">Hacer mi pedido</button></div></div>
+<script>
+const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/pedido';
+const DEMO=new URLSearchParams(location.search).has('demo');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const S={ced:'',locales:[],loc:null,view:'entrada',c475:0,c1000:0,para:'',nota:'',editing:false,busy:false,err:'',nota_on:false};
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const dt=iso=>{const[a,b,c]=String(iso).slice(0,10).split('-').map(Number);return new Date(a,b-1,c,12)};
+const fdia=iso=>{const d=dt(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MES[d.getMonth()]};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const q=(a,b)=>[a?a+' de 475 ml':'',b?b+' de 1000 ml':''].filter(Boolean).join(' y ');
+const ini=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+
+/* ---------- pétalos de fondo ---------- */
+(function(){const h=$('#hero');for(let i=0;i<11;i++){const p=document.createElement('span');p.className='petal';p.style.left=(Math.random()*96)+'%';p.style.setProperty('--dx',((Math.random()-.5)*90)+'px');p.style.animationDuration=(7+Math.random()*7)+'s';p.style.animationDelay=(-Math.random()*12)+'s';p.style.transform='scale('+(.7+Math.random()*.7)+')';h.appendChild(p)}})();
+
+/* ---------- llamadas ---------- */
+async function api(accion,extra={}){
+  if(DEMO)return demo(accion,extra);
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion,cedula:S.ced,...extra})});return await r.json()}
+  catch(e){return{ok:false,error:'No hay conexión. Revisa tu internet e intenta de nuevo.'}}
+}
+let _d={act:null};
+function demo(accion,x){return new Promise(res=>setTimeout(()=>{
+  const loc=n=>({cliente:n,activo:_d.act,historial:[{id:'PED-9',estado:'Cumplido',para:'2026-12-03',c475:24,c1000:2},{id:'PED-8',estado:'Cumplido',para:'2026-11-26',c475:24,c1000:0}],siempre:{c475:24,c1000:2}});
+  if(accion==='entrar')return res({ok:true,locales:[loc('Tienda Don Pepe · Centro'),loc('Tienda Don Pepe · Mercado')]});
+  if(accion==='pedir'||accion==='cambiar'){const ch=accion==='cambiar';const d=new Date();d.setDate(d.getDate()+1);_d.act={id:'PED-DEMO',c475:+x.c475||0,c1000:+x.c1000||0,para:x.para,notas:x.nota,cambios:ch?1:0,puede_cambiar:!ch,limite:iso(new Date(dt(x.para).getTime()-864e5))+'T18:00'};return res({ok:true,id:'PED-DEMO',local:loc(x.cliente||S.loc.cliente)})}
+  res({ok:false,error:'Demo'})},600))}
+
+/* ---------- vistas ---------- */
+function setHero(t,p){$('#h1').textContent=t;$('#hp').textContent=p}
+function view(html,bar){const a=$('#app');a.innerHTML='<div class="v">'+html+'</div>';const b=$('#bar');b.hidden=!bar;if(bar)upd();window.scrollTo({top:0,behavior:'smooth'})}
+function vEntrada(){S.view='entrada';setHero('Haz tu pedido','En menos de un minuto. Tu té llega el día que elijas.');
+  view(`<div class="card"><label for="ced">Tu cédula o RUC</label><input id="ced" class="big-in" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="••••••••••" value="${esc(S.ced)}" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')entrar()">
+  <label class="chk"><input type="checkbox" id="rec" ${LS.get('dm_rec')!=='0'?'checked':''}> Recordar en este teléfono</label>
+  ${S.err?`<div class="err">⚠️ <span>${esc(S.err)}</span></div>`:''}
+  <button class="btn" style="margin-top:16px" id="goe" onclick="entrar()">Continuar</button></div>
+  <p class="foot">Es la cédula o el RUC que registraste con Damarla.</p>`,false)}
+async function entrar(auto){
+  const v=auto?S.ced:($('#ced').value||'').replace(/\D/g,'');
+  if(!auto){S.ced=v;if(v.length!==10&&v.length!==13){S.err='Escribe los 10 dígitos de tu cédula o los 13 de tu RUC.';return vEntrada()}}
+  S.err='';if(!auto){const b=$('#goe');b.disabled=true;b.textContent='Buscando…'}else{view('<div class="sk"></div>',false)}
+  const r=await api('entrar');
+  if(!r.ok){if(auto){LS.del('dm_ced');S.ced=''}S.err=r.error||'No pudimos entrar.';return vEntrada()}
+  if(!auto){if($('#rec')&&$('#rec').checked){LS.set('dm_ced',S.ced);LS.set('dm_rec','1')}else{LS.del('dm_ced');LS.set('dm_rec','0')}}
+  S.locales=r.locales;
+  if(S.locales.length===1){S.loc=S.locales[0];home()}else{vLocales()}
+}
+function vLocales(){S.view='locales';setHero('¿Para qué local?','Elige el local que va a recibir el pedido.');
+  view(`<div class="card"><div class="who"><b>Tus locales</b><a href="#" onclick="salir();return false">Salir</a></div>${S.locales.map((l,i)=>`<button class="loc" onclick="elegir(${i})"><div class="av">${esc(ini(l.cliente))}</div><div class="f1">${esc(l.cliente)}${l.activo?`<small>Tiene un pedido pendiente</small>`:''}</div><span style="color:var(--hib);font-size:22px">›</span></button>`).join('')}</div>`,false)}
+function elegir(i){S.loc=S.locales[i];home()}
+function salir(){LS.del('dm_ced');S.ced='';S.locales=[];S.loc=null;S.err='';vEntrada()}
+function home(){const l=S.loc;S.editing=false;
+  if(l.activo)return vPedido();
+  S.c475=0;S.c1000=0;S.para='';S.nota='';S.nota_on=false;vForm()}
+
+function vPedido(msg){const l=S.loc,a=l.activo;S.view='pedido';setHero('Ya tenemos tu pedido','Lo preparamos para el día que elegiste.');
+  const lim=a.limite?`${fdia(a.limite.slice(0,10))} a las 6 p. m.`:'';
+  view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b>${S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>'}</div>
+  ${msg||''}<div class="k">Tu pedido</div><div class="line" style="border:0;padding-bottom:4px"><h2 style="font-size:24px">${esc(q(a.c475,a.c1000))}</h2><span class="pill wait">Recibido</span></div>
+  <div class="mu">Para el <b style="color:var(--vino)">${a.para?esc(fdia(a.para)):'—'}</b></div>${a.notas?`<div class="mu" style="margin-top:6px">“${esc(a.notas)}”</div>`:''}
+  <div style="margin-top:18px">${a.puede_cambiar?`<button class="btn sec" onclick="editar()">Cambiar mi pedido</button><p class="mu" style="margin:10px 4px 0;text-align:center">Puedes cambiarlo una sola vez, hasta el ${esc(lim)}</p>`:`<div class="mu" style="text-align:center;background:#F9F1EA;border-radius:16px;padding:12px">${a.cambios>=1?'Ya cambiaste este pedido una vez.':'Ya pasó la hora para cambiarlo.'} Si necesitas algo más, habla con tu asesor de Damarla.</div>`}</div></div>
+  ${hist(l)}`,false)}
+function hist(l){if(!l.historial||!l.historial.length)return'';return `<div class="card"><div class="k" style="margin-bottom:6px">Pedidos anteriores</div>${l.historial.map(h=>`<div class="line"><div><b>${esc(q(h.c475,h.c1000))}</b><div class="mu">${h.para?esc(fdia(h.para)):''}</div></div><span class="pill ${h.estado==='Cumplido'?'ok':'no'}">${h.estado==='Cumplido'?'Entregado':h.estado==='Cancelado'?'Cancelado':esc(h.estado)}</span></div>`).join('')}</div>`}
+function editar(){const a=S.loc.activo;S.editing=true;S.c475=a.c475;S.c1000=a.c1000;S.para=a.para||'';S.nota=a.notas||'';S.nota_on=!!a.notas;vForm()}
+
+/* botella que se llena */
+function bottle(ml,n,uid){const big=ml===1000,lv=n>0?Math.min(1,.12+Math.min(n,big?24:48)/(big?24:48)*.88):0,y=(1-lv)*78;
+  const body=big?'M26 4h12v26c0 8 14 14 14 30v52c0 6-5 10-10 10H22c-5 0-10-4-10-10V60c0-16 14-22 14-30z':'M24 4h16v22c0 6 12 10 12 24v60c0 6-5 10-10 10H22c-5 0-10-4-10-10V50c0-14 12-18 12-24z';
+  return `<div class="bot"><svg viewBox="0 0 64 128"><defs><clipPath id="c${uid}"><path d="${body}"/></clipPath><linearGradient id="g${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8486B"/><stop offset="1" stop-color="#8E0F31"/></linearGradient></defs>
+  <path d="${body}" fill="#FBF1EC" stroke="#E3CFC6" stroke-width="2"/><g clip-path="url(#c${uid})"><g class="liq" style="transform:translateY(${50+y}px)"><g class="wave"><path d="M-48 8q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0V90H-48z" fill="url(#g${uid})"/></g></g></g>
+  <path d="${body}" fill="none" stroke="#C9AFA6" stroke-width="1.6"/><rect x="24" y="${big?72:70}" width="16" height="16" rx="4" fill="#fff" opacity=".92"/><text x="32" y="${big?83:81}" text-anchor="middle" font-family="Fraunces,serif" font-weight="700" font-size="7.5" fill="#7B0F2E">${ml}</text><rect x="25" y="0" width="${big?14:14}" height="6" rx="2" fill="#4A0D22"/></svg></div>`}
+function vForm(){S.view='form';const l=S.loc;
+  setHero(S.editing?'Cambia tu pedido':'¿Cuántas botellas?',S.editing?'Solo puedes cambiarlo una vez, así que revísalo bien.':'Escribe la cantidad y elige el día de entrega.');
+  const sig=l.siempre&&(l.siempre.c475||l.siempre.c1000)?l.siempre:null;
+  const days=[];const t=new Date();for(let i=1;i<=7;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i,12);days.push(d)}
+  const max=new Date(t.getFullYear(),t.getMonth(),t.getDate()+15,12);
+  view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b>${S.editing?'<a href="#" onclick="vPedido();return false">Cancelar cambio</a>':(S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>')}</div>
+  ${sig&&!S.editing?`<button class="chip" style="margin-bottom:14px;padding:10px 15px;font-size:14px" onclick="siempre()">↺ Lo de siempre: ${esc(q(sig.c475,sig.c1000))}</button>`:''}
+  <div class="prod" style="margin-bottom:18px"><div id="b475">${bottle(475,S.c475,'a')}</div><div class="f1"><h3>475 ml</h3><div class="mu">Botellas</div></div><div><input class="qin" id="q475" inputmode="numeric" maxlength="3" placeholder="0" value="${S.c475||''}" onfocus="this.select()" oninput="cant('c475',this.value)"></div></div>
+  <div class="chips" style="margin:-8px 0 20px 88px">${[12,24,48].map(n=>`<button class="chip" onclick="set('c475',${n})">${n}</button>`).join('')}</div>
+  <div class="prod"><div id="b1000">${bottle(1000,S.c1000,'b')}</div><div class="f1"><h3>1000 ml</h3><div class="mu">Botellas</div></div><div><input class="qin" id="q1000" inputmode="numeric" maxlength="3" placeholder="0" value="${S.c1000||''}" onfocus="this.select()" oninput="cant('c1000',this.value)"></div></div>
+  <div class="chips" style="margin:-8px 0 0 88px">${[6,12,24].map(n=>`<button class="chip" onclick="set('c1000',${n})">${n}</button>`).join('')}</div></div>
+  <div class="card"><div class="k" style="margin-bottom:8px">¿Para qué día?</div><div class="days">${days.map((d,i)=>{const v=iso(d);return `<button class="day ${S.para===v?'on':''}" onclick="dia('${v}')"><span>${i===0?'Mañana':DIAS[d.getDay()].slice(0,3)}</span><b>${d.getDate()}</b><span>${MES[d.getMonth()].slice(0,3)}</span></button>`}).join('')}</div>
+  <label style="margin-top:6px">¿Otro día?</label><input type="date" id="otro" min="${iso(t)}" max="${iso(max)}" value="${S.para&&!days.some(d=>iso(d)===S.para)?S.para:''}" onchange="dia(this.value)" style="font-size:16px">
+  ${S.nota_on?`<label style="margin-top:14px">Nota (opcional)</label><textarea id="nota" rows="2" maxlength="200" placeholder="Ej: dejar con el guardia, después de las 3…" oninput="S.nota=this.value">${esc(S.nota)}</textarea>`:`<button class="chip" style="margin-top:14px" onclick="S.nota_on=true;vForm()">＋ Agregar una nota</button>`}
+  <div id="ferr"></div></div>`,true)}
+function cant(k,v){S[k]=Math.min(999,parseInt(String(v).replace(/\D/g,''),10)||0);const el=k==='c475'?'#b475':'#b1000';$(el).innerHTML=bottle(k==='c475'?475:1000,S[k],k==='c475'?'a':'b');upd()}
+function set(k,n){S[k]=n;const i=$(k==='c475'?'#q475':'#q1000');i.value=n;cant(k,n)}
+function siempre(){S.c475=S.loc.siempre.c475||0;S.c1000=S.loc.siempre.c1000||0;vForm()}
+function dia(v){if(!v)return;S.para=v;document.querySelectorAll('.day').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==="dia('"+v+"')"));const o=$('#otro');if(o&&!document.querySelector('.day.on'))o.value=v;else if(o)o.value='';upd()}
+function upd(){const s=$('#sum'),g=$('#go');if(!s)return;const ok=(S.c475+S.c1000)>0&&S.para;
+  s.textContent=(S.c475+S.c1000)>0?q(S.c475,S.c1000)+(S.para?' · '+fdia(S.para):' · elige el día'):'Escribe cuántas botellas quieres';
+  g.disabled=!ok||S.busy;g.textContent=S.busy?'Enviando…':(S.editing?'Guardar el cambio':'Hacer mi pedido')}
+async function enviar(){
+  if(!((S.c475+S.c1000)>0&&S.para)||S.busy)return;S.busy=true;upd();$('#ferr').innerHTML='';
+  const r=await api(S.editing?'cambiar':'pedir',{cliente:S.loc.cliente,id:S.editing?S.loc.activo.id:'',c475:S.c475,c1000:S.c1000,para:S.para,nota:S.nota});
+  S.busy=false;
+  if(!r.ok){upd();if(r.local){S.loc=r.local;const i=S.locales.findIndex(x=>x.cliente===r.local.cliente);if(i>=0)S.locales[i]=r.local;return vPedido(`<div class="err" style="margin:0 0 14px">⚠️ <span>${esc(r.error)}</span></div>`)}
+    $('#ferr').innerHTML=`<div class="err">⚠️ <span>${esc(r.error||'No se pudo enviar. Intenta de nuevo.')}</span></div>`;return}
+  S.loc=r.local;const i=S.locales.findIndex(x=>x.cliente===r.local.cliente);if(i>=0)S.locales[i]=r.local;vGracias()}
+function vGracias(){S.view='gracias';const a=S.loc.activo;setHero('¡Listo!','Recibimos tu pedido.');const lim=a&&a.limite?fdia(a.limite.slice(0,10))+' a las 6 p. m.':'';
+  let br='';for(let i=0;i<26;i++){const ang=Math.random()*Math.PI*2,d=70+Math.random()*120;br+=`<span class="burst" style="--x:${Math.cos(ang)*d}px;--y:${Math.sin(ang)*d+40}px;--r:${Math.round(Math.random()*720-360)}deg;animation-delay:${(Math.random()*.25).toFixed(2)}s"></span>`}
+  view(`<div class="card done">${br}<svg class="ck" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1F7A57" stroke-width="6" stroke-linecap="round" transform="rotate(-90 50 50)"/><path d="M30 52l14 14 27-30" fill="none" stroke="#1F7A57" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h2 style="margin-top:14px;font-size:27px">${S.editing?'¡Pedido actualizado!':'¡Pedido recibido!'}</h2>
+  <p class="mu" style="margin:8px 0 2px">${esc(q(a.c475,a.c1000))}</p><p style="margin:0;font-weight:800;color:var(--vino);font-size:17px">${a.para?esc(fdia(a.para)):''}</p>
+  ${a.puede_cambiar&&lim?`<p class="mu" style="margin:16px 6px 0">Si te equivocaste, puedes cambiarlo una vez hasta el ${esc(lim)}</p>`:''}
+  <button class="btn sec" style="margin-top:20px" onclick="vPedido()">Ver mi pedido</button></div>`,false);S.editing=false}
+
+/* ---------- inicio ---------- */
+(function(){const c=LS.get('dm_ced');if(c&&!DEMO&&(c.length===10||c.length===13)){S.ced=c;entrar(true)}else vEntrada()})();
+</script></body></html>
