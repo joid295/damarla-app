@@ -113,6 +113,7 @@ let _d={act:null};
 function demo(accion,x){return new Promise(res=>setTimeout(()=>{
   const loc=n=>({cliente:n,activo:_d.act,historial:[{id:'PED-9',estado:'Cumplido',para:'2026-12-03',c475:24,c1000:2},{id:'PED-8',estado:'Cumplido',para:'2026-11-26',c475:24,c1000:0}],siempre:{c475:24,c1000:2,n:5}});
   if(accion==='entrar')return res({ok:true,locales:[loc('Tienda Don Pepe · Centro'),loc('Tienda Don Pepe · Mercado')]});
+  if(accion==='clave'){if(!/^\d{6}$/.test(x.nuevo||''))return res({ok:false,error:'El código debe tener exactamente 6 números.'});if(x.nuevo==='123456')return res({ok:false,error:'Ese código es muy fácil de adivinar. Elige otro.'});return res({ok:true,local:loc(x.cliente)})}
   if(accion==='pedir'||accion==='cambiar'){const ch=accion==='cambiar';const d=new Date();d.setDate(d.getDate()+1);_d.act={id:'PED-DEMO',c475:+x.c475||0,c1000:+x.c1000||0,para:x.para,notas:x.nota,solicitante:x.nombre,cambios:ch?1:0,puede_cambiar:!ch,resp:(!ch&&/resp=1/.test(location.search))?{estado:'Confirmado',dia:x.para,franja:'En la mañana',msg:'Te lo llevamos antes de las 10.'}:null,limite:iso(new Date(dt(x.para).getTime()-864e5))+'T18:00'};return res({ok:true,id:'PED-DEMO',local:loc(x.cliente||S.loc.cliente)})}
   res({ok:false,error:'Demo'})},600))}
 
@@ -120,14 +121,14 @@ function demo(accion,x){return new Promise(res=>setTimeout(()=>{
 function setHero(t,p){$('#h1').textContent=t;$('#hp').textContent=p}
 function view(html,bar){const a=$('#app');a.innerHTML='<div class="v">'+html+'</div>';const b=$('#bar');b.hidden=!bar;if(bar)upd();window.scrollTo({top:0,behavior:'smooth'})}
 function vEntrada(){S.view='entrada';setHero('Haz tu pedido','En menos de un minuto. Tu té llega el día que elijas.');
-  view(`<div class="card"><label for="ced">Tu cédula o RUC</label><input id="ced" class="big-in" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="••••••••••" value="${esc(S.ced)}" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')entrar()">
+  view(`<div class="card"><label for="ced">Tu código de acceso, cédula o RUC</label><input id="ced" class="big-in" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="••••••••••" value="${esc(S.ced)}" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')entrar()">
   <label class="chk"><input type="checkbox" id="rec" ${LS.get('dm_rec')!=='0'?'checked':''}> Recordar en este teléfono</label>
   ${S.err?`<div class="err">⚠️ <span>${esc(S.err)}</span></div>`:''}
   <button class="btn" style="margin-top:16px" id="goe" onclick="entrar()">Continuar</button></div>
-  <p class="foot">Es la cédula o el RUC que registraste con Damarla.</p>`,false)}
+  <p class="foot">Escribe el código de 6 números que te dio Damarla. Si todavía no tienes código, usa tu cédula o RUC.</p>`,false)}
 async function entrar(auto){
   const v=auto?S.ced:($('#ced').value||'').replace(/\D/g,'');
-  if(!auto){S.ced=v;if(v.length!==10&&v.length!==13){S.err='Escribe los 10 dígitos de tu cédula o los 13 de tu RUC.';return vEntrada()}}
+  if(!auto){S.ced=v;if(v.length!==6&&v.length!==10&&v.length!==13){S.err='Escribe tu código de 6 números, o los 10 dígitos de tu cédula, o los 13 de tu RUC.';return vEntrada()}}
   S.err='';if(!auto){const b=$('#goe');b.disabled=true;b.textContent='Buscando…'}else{view('<div class="sk"></div>',false)}
   const r=await api('entrar');
   if(!r.ok){if(auto){LS.del('dm_ced');S.ced=''}S.err=r.error||'No pudimos entrar.';return vEntrada()}
@@ -135,17 +136,34 @@ async function entrar(auto){
   S.locales=r.locales;
   if(S.locales.length===1){S.loc=S.locales[0];home()}else{vLocales()}
 }
+const FLASH='<div style="background:#E8F5EC;color:#1F7A3A;border-radius:14px;padding:10px 14px;font-weight:700;margin-bottom:12px">Listo: tu código quedó guardado.</div>';
+function vClave(msg){S.view='clave';const l=S.loc;setHero('Tu código de acceso','Con él entras sin cédula. Solo tú y tu local lo conocen.');
+  view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b><a href="#" onclick="home();return false">Volver</a></div>
+  <p class="mu" style="margin:0 0 6px">Crea un código de 6 números fácil de recordar. Desde que lo guardes, <b>este local entra solo con ese código</b> y la cédula deja de servir para entrar.</p>
+  <label for="k1">Código nuevo</label><input id="k1" class="big-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••" oninput="this.value=this.value.replace(/\\D/g,'')">
+  <label for="k2" style="margin-top:12px">Repítelo</label><input id="k2" class="big-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter')guardarClave()">
+  ${msg?`<div class="err">⚠️ <span>${esc(msg)}</span></div>`:''}
+  <button class="btn" style="margin-top:16px" id="kg" onclick="guardarClave()">Guardar mi código</button></div>`,false)}
+async function guardarClave(){const a=($('#k1').value||''),b=($('#k2').value||'');
+  if(a.length!==6)return vClave('Tu código debe tener exactamente 6 números.');
+  if(a!==b)return vClave('Los dos códigos no son iguales.');
+  const bt=$('#kg');bt.disabled=true;bt.textContent='Guardando…';
+  const r=await api('clave',{cliente:S.loc.cliente,nuevo:a});
+  if(!r.ok)return vClave(r.error||'No se pudo guardar.');
+  S.ced=a;if(LS.get('dm_ced'))LS.set('dm_ced',a);
+  const i=S.locales.findIndex(x=>x.cliente===S.loc.cliente);if(r.local){S.loc=r.local;if(i>=0)S.locales[i]=r.local}
+  S.okClave=true;home()}
 function vLocales(){S.view='locales';setHero('¿Para qué local?','Elige el local que va a recibir el pedido.');
   view(`<div class="card"><div class="who"><b>Tus locales</b><a href="#" onclick="salir();return false">Salir</a></div>${S.locales.map((l,i)=>`<button class="loc" onclick="elegir(${i})"><div class="av">${esc(ini(l.cliente))}</div><div class="f1">${esc(l.cliente)}${l.activo?`<small>Tiene un pedido pendiente</small>`:''}</div><span style="color:var(--hib);font-size:22px">›</span></button>`).join('')}</div>`,false)}
 function elegir(i){S.loc=S.locales[i];home()}
 function salir(){LS.del('dm_ced');LS.del('dm_nom');S.nombre='';S.ced='';S.locales=[];S.loc=null;S.err='';vEntrada()}
 function home(){const l=S.loc;S.editing=false;
-  if(l.activo)return vPedido();
-  S.c475=0;S.c1000=0;S.para='';S.nota='';S.nota_on=false;vForm()}
+  if(l.activo)return vPedido(S.okClave?FLASH:'');
+  S.c475=0;S.c1000=0;S.para='';S.nota='';S.nota_on=false;vForm();S.okClave=false}
 
 function vPedido(msg){const l=S.loc,a=l.activo;S.view='pedido';const rp=a.resp,conf=rp&&rp.estado==='Confirmado';setHero(conf?'Pedido confirmado':'Ya tenemos tu pedido',conf?'Te lo llevamos el '+fdia(rp.dia)+'.':'Lo preparamos para el día que elegiste.');
   const lim=a.limite?`${fdia(a.limite.slice(0,10))} a las 6 p. m.`:'';
-  view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b>${S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>'}</div>
+  view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b><a href="#" onclick="vClave();return false" style="margin-left:auto;margin-right:16px;font-size:13px;color:var(--hib)">Mi código</a>${S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>'}</div>
   ${msg||''}<div class="k">Tu pedido</div><div class="line" style="border:0;padding-bottom:4px"><h2 style="font-size:24px">${esc(q(a.c475,a.c1000))}</h2><span class="pill ${conf?'ok':rp?'inf':'wait'}">${conf?'Confirmado':rp?'Tienes un mensaje':'Recibido'}</span></div>
   <div class="mu">Para el <b style="color:var(--vino)">${a.para?esc(fdia(a.para)):'—'}</b></div>${a.solicitante?`<div class="mu" style="margin-top:6px">Lo pidió <b>${esc(a.solicitante)}</b></div>`:''}${a.notas?`<div class="mu" style="margin-top:6px">“${esc(a.notas)}”</div>`:''}
   ${rp?`<div style="margin-top:14px;border-radius:18px;padding:14px 16px;background:${conf?'#E8F5EC':'#FBF1E1'};border:1.5px solid ${conf?'#9ED3AE':'#E6C58A'}"><div class="k" style="color:${conf?'#1F7A3A':'#8A5A00'}">${conf?'Entrega confirmada':'Mensaje de Damarla'}</div>${conf?`<div style="font-weight:800;font-size:17px;margin-top:4px">${esc(fdia(rp.dia))}${rp.franja?' · '+esc(rp.franja):''}</div>`:''}${rp.msg?`<div style="margin-top:6px;font-size:15px">${esc(rp.msg)}</div>`:''}</div>`:''}
@@ -165,7 +183,7 @@ function vForm(){S.view='form';const l=S.loc;
   const sig=l.siempre&&(l.siempre.c475||l.siempre.c1000)?l.siempre:null;
   const days=[];const t=new Date();for(let i=1;i<=7;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i,12);days.push(d)}
   const max=new Date(t.getFullYear(),t.getMonth(),t.getDate()+15,12);
-  view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b>${S.editing?'<a href="#" onclick="vPedido();return false">Cancelar cambio</a>':(S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>')}</div>
+  view(`<div class="card">${S.okClave?FLASH:''}<div class="who"><b>${esc(l.cliente)}</b><a href="#" onclick="vClave();return false" style="margin-left:auto;margin-right:16px;font-size:13px;color:var(--hib)">Mi código</a>${S.editing?'<a href="#" onclick="vPedido();return false">Cancelar cambio</a>':(S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>')}</div>
   ${sig&&!S.editing?`<div style="margin-bottom:14px;border-radius:18px;padding:12px 14px;background:#FBF1E1;border:1.5px dashed #E6C58A;display:flex;align-items:center;gap:12px"><div style="flex:1"><div class="k">Te sugerimos</div><div style="font-weight:800;font-size:16px;margin-top:2px">${esc(q(sig.c475,sig.c1000))}</div><div class="mu" style="font-size:12px">${sig.n>1?'Promedio de tus últimas '+sig.n+' compras':'Según tu última compra'}</div></div><button class="chip on" style="padding:10px 16px;font-size:14px" onclick="siempre()">Usar</button></div>`:''}
   <div class="prod" style="margin-bottom:18px"><div id="b475">${bottle(475,S.c475,'a')}</div><div class="f1"><h3>475 ml</h3><div class="mu">Botellas</div></div><div><input class="qin" id="q475" inputmode="numeric" maxlength="3" placeholder="0" value="${S.c475||''}" onfocus="this.select()" oninput="cant('c475',this.value)"></div></div>
   <div class="chips" style="margin:-8px 0 20px 88px">${[12,24,48].map(n=>`<button class="chip" onclick="set('c475',${n})">${n}</button>`).join('')}</div>
@@ -199,5 +217,5 @@ function vGracias(){S.view='gracias';const a=S.loc.activo;setHero('¡Listo!','Re
   <button class="btn sec" style="margin-top:20px" onclick="vPedido()">Ver mi pedido</button></div>`,false);S.editing=false}
 
 /* ---------- inicio ---------- */
-(function(){const c=LS.get('dm_ced');if(c&&!DEMO&&(c.length===10||c.length===13)){S.ced=c;entrar(true)}else vEntrada()})();
+(function(){const c=LS.get('dm_ced');if(c&&!DEMO&&(c.length===6||c.length===10||c.length===13)){S.ced=c;entrar(true)}else vEntrada()})();
 </script></body></html>
