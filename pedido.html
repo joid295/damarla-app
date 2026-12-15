@@ -86,6 +86,7 @@ input:focus,textarea:focus{border-color:var(--hib);box-shadow:0 0 0 4px rgba(200
 <h1 id="h1">Haz tu pedido</h1><p id="hp">En menos de un minuto. Tu té llega el día que elijas.</p></header>
 <main id="app"></main>
 <div class="bar" id="bar" hidden><div><div class="sum" id="sum"></div><button class="btn" id="go" onclick="enviar()">Hacer mi pedido</button></div></div>
+<script src="mant.js?v=34" data-aud="cliente"></script>
 <script>
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/pedido';
 const DEMO=new URLSearchParams(location.search).has('demo');
@@ -107,7 +108,7 @@ const ini=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join
 async function api(accion,extra={}){
   if(DEMO)return demo(accion,extra);
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion,cedula:S.ced,...extra})});return await r.json()}
-  catch(e){return{ok:false,error:'No hay conexión. Revisa tu internet e intenta de nuevo.'}}
+  catch(e){return{ok:false,error:navigator.onLine===false?'No hay internet. Revisa tu conexión e intenta de nuevo.':'Estamos mejorando Damarla para ti y no pudimos conectar. Intenta de nuevo en unos minutos.'}}
 }
 let _d={act:null};
 function demo(accion,x){return new Promise(res=>setTimeout(()=>{

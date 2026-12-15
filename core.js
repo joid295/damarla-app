@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.22';
+const VERSION='2.23';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +39,7 @@ function bottle(ml,fill=.7,w){const big=ml===1000,id='b'+Math.random().toString(
 const petal='<svg class="petal" width="260" height="260" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="#fff">'+[0,72,144,216,288].map(r=>`<path d="M0 0C-32-30-36-80 0-94C36-80 32-30 0 0z" transform="rotate(${r})"/>`).join('')+'</g></svg>';
 
 /* ---- red ---- */
-async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
  if(!d||d.ok===false)throw new Error((d&&d.error)||'Error del servidor');return d}
@@ -120,7 +120,7 @@ async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=
 /* ---------- FOTOS DE COMPROBANTES ---------- */
 const FT={};
 const fotoCampo=k=>FT[k]?`<div class="row sp" style="padding:10px 14px;border:1.5px solid var(--ok);border-radius:16px"><b style="color:var(--ok)">✓ Foto lista</b><button class="btn sec sm" style="width:auto;flex:none;padding:0 14px" onclick="FT['${k}']=null;fotoRefrescar('${k}')">Quitar</button></div>`
- :`<label class="btn sec" style="cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;margin:0;color:var(--tx)">Foto del comprobante (opcional)<input type="file" accept="image/*" capture="environment" hidden onchange="fotoElegida('${k}',this)"></label>`;
+ :`<div class="col" style="gap:8px"><div class="k" style="margin:0">Foto del comprobante (opcional)</div><div class="g2"><label class="btn sec" style="cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;margin:0;color:var(--tx)">Tomar foto<input type="file" accept="image/*" capture="environment" hidden onchange="fotoElegida('${k}',this)"></label><label class="btn sec" style="cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;margin:0;color:var(--tx)">Elegir de galería<input type="file" accept="image/*" hidden onchange="fotoElegida('${k}',this)"></label></div></div>`;
 const fotoBox=k=>`<div id="ft_${k}">${fotoCampo(k)}</div>`;
 function fotoRefrescar(k){const el=document.getElementById('ft_'+k);if(el)el.innerHTML=fotoCampo(k)}
 function fotoElegida(k,inp){FT[k]=inp.files&&inp.files[0]||null;fotoRefrescar(k)}
