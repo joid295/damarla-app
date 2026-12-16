@@ -1,4 +1,4 @@
-const K='damarla-v33',F=['./','index.html','app.css?v=35','core.js?v=35','ventas.js?v=35','gestion.js?v=35','mant.js?v=35','manifest.webmanifest','icon-192.png','favicon.png'];
+const K='damarla-v34',F=['./','index.html','app.css?v=36','core.js?v=36','ventas.js?v=36','gestion.js?v=36','mant.js?v=36','manifest.webmanifest','icon-192.png','favicon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(K).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==K).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
