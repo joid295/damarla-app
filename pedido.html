@@ -64,7 +64,7 @@ input:focus,textarea:focus{border-color:var(--hib);box-shadow:0 0 0 4px rgba(200
 .bar>div{max-width:520px;margin:0 auto}
 .sum{font-weight:700;font-size:14px;color:var(--vino);text-align:center;margin-bottom:9px;min-height:20px}
 .pill{display:inline-block;font-weight:800;font-size:12.5px;padding:5px 11px;border-radius:99px}
-.pill.ok{background:var(--okb);color:var(--ok)}.pill.wait{background:#FFF0D6;color:#8A4F00}.pill.no{background:#F1E6E2;color:var(--mu)}
+.pill.ok{background:var(--okb);color:var(--ok)}.pill.wait{background:#FFF0D6;color:#8A4F00}.pill.no{background:#F1E6E2;color:var(--mu)}.pill.mal{background:#FBE3E5;color:#9A1C2B}
 .line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #F1E6E2}
 .line:first-child{border-top:0}
 .who{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
@@ -86,7 +86,7 @@ input:focus,textarea:focus{border-color:var(--hib);box-shadow:0 0 0 4px rgba(200
 <h1 id="h1">Haz tu pedido</h1><p id="hp">En menos de un minuto. Tu té llega el día que elijas.</p></header>
 <main id="app"></main>
 <div class="bar" id="bar" hidden><div><div class="sum" id="sum"></div><button class="btn" id="go" onclick="enviar()">Hacer mi pedido</button></div></div>
-<script src="mant.js?v=34" data-aud="cliente"></script>
+<script src="mant.js?v=35" data-aud="cliente"></script>
 <script>
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/pedido';
 const DEMO=new URLSearchParams(location.search).has('demo');
@@ -162,12 +162,12 @@ function home(){const l=S.loc;S.editing=false;
   if(l.activo)return vPedido(S.okClave?FLASH:'');
   S.c475=0;S.c1000=0;S.para='';S.nota='';S.nota_on=false;vForm();S.okClave=false}
 
-function vPedido(msg){const l=S.loc,a=l.activo;S.view='pedido';const rp=a.resp,conf=rp&&rp.estado==='Confirmado';setHero(conf?'Pedido confirmado':'Ya tenemos tu pedido',conf?'Te lo llevamos el '+fdia(rp.dia)+'.':'Lo preparamos para el día que elegiste.');
+function vPedido(msg){const l=S.loc,a=l.activo;S.view='pedido';const rp=a.resp,conf=rp&&rp.estado==='Confirmado',rech=rp&&rp.estado==='Rechazado';setHero(conf?'Pedido confirmado':rech?'Tu pedido necesita un cambio':'Ya tenemos tu pedido',conf?'Te lo llevamos el '+fdia(rp.dia)+(rp.hora?' a las '+rp.hora:'')+'.':rech?'No podemos entregarlo tal como lo pediste.':'Lo preparamos para el día que elegiste.');
   const lim=a.limite?`${fdia(a.limite.slice(0,10))} a las 6 p. m.`:'';
   view(`<div class="card"><div class="who"><b>${esc(l.cliente)}</b><a href="#" onclick="vClave();return false" style="margin-left:auto;margin-right:16px;font-size:13px;color:var(--hib)">Mi código</a>${S.locales.length>1?'<a href="#" onclick="vLocales();return false">Cambiar local</a>':'<a href="#" onclick="salir();return false">Salir</a>'}</div>
-  ${msg||''}<div class="k">Tu pedido</div><div class="line" style="border:0;padding-bottom:4px"><h2 style="font-size:24px">${esc(q(a.c475,a.c1000))}</h2><span class="pill ${conf?'ok':rp?'inf':'wait'}">${conf?'Confirmado':rp?'Tienes un mensaje':'Recibido'}</span></div>
+  ${msg||''}<div class="k">Tu pedido</div><div class="line" style="border:0;padding-bottom:4px"><h2 style="font-size:24px">${esc(q(a.c475,a.c1000))}</h2><span class="pill ${conf?'ok':rech?'mal':rp?'inf':'wait'}">${conf?'Confirmado':rech?'Necesita cambio':rp?'Tienes un mensaje':'Recibido'}</span></div>
   <div class="mu">Para el <b style="color:var(--vino)">${a.para?esc(fdia(a.para)):'—'}</b></div>${a.solicitante?`<div class="mu" style="margin-top:6px">Lo pidió <b>${esc(a.solicitante)}</b></div>`:''}${a.notas?`<div class="mu" style="margin-top:6px">“${esc(a.notas)}”</div>`:''}
-  ${rp?`<div style="margin-top:14px;border-radius:18px;padding:14px 16px;background:${conf?'#E8F5EC':'#FBF1E1'};border:1.5px solid ${conf?'#9ED3AE':'#E6C58A'}"><div class="k" style="color:${conf?'#1F7A3A':'#8A5A00'}">${conf?'Entrega confirmada':'Mensaje de Damarla'}</div>${conf?`<div style="font-weight:800;font-size:17px;margin-top:4px">${esc(fdia(rp.dia))}${rp.franja?' · '+esc(rp.franja):''}</div>`:''}${rp.msg?`<div style="margin-top:6px;font-size:15px">${esc(rp.msg)}</div>`:''}</div>`:''}
+  ${rp?`<div style="margin-top:14px;border-radius:18px;padding:14px 16px;background:${conf?'#E8F5EC':rech?'#FBE9EA':'#FBF1E1'};border:1.5px solid ${conf?'#9ED3AE':rech?'#E3A3A9':'#E6C58A'}"><div class="k" style="color:${conf?'#1F7A3A':rech?'#9A1C2B':'#8A5A00'}">${conf?'Entrega confirmada':rech?'No podemos entregarlo así':'Mensaje de Damarla'}</div>${conf?`<div style="font-weight:800;font-size:17px;margin-top:4px">${esc(fdia(rp.dia))}${rp.hora?' · '+esc(rp.hora):rp.franja?' · '+esc(rp.franja):''}</div>`:''}${rp.msg?`<div style="margin-top:6px;font-size:15px">${esc(rp.msg)}</div>`:''}</div>`:''}
   <div style="margin-top:18px">${a.puede_cambiar?`<button class="btn sec" onclick="editar()">Cambiar mi pedido</button><p class="mu" style="margin:10px 4px 0;text-align:center">Puedes cambiarlo una sola vez, hasta el ${esc(lim)}${conf?' Si lo cambias, te lo volvemos a confirmar.':''}</p>`:`<div class="mu" style="text-align:center;background:#F9F1EA;border-radius:16px;padding:12px">${a.cambios>=1?'Ya cambiaste este pedido una vez.':'Ya pasó la hora para cambiarlo.'} Si necesitas algo más, habla con tu asesor de Damarla.</div>`}</div></div>
   ${hist(l)}`,false)}
 function hist(l){if(!l.historial||!l.historial.length)return'';return `<div class="card"><div class="k" style="margin-bottom:6px">Pedidos anteriores</div>${l.historial.map(h=>`<div class="line"><div><b>${esc(q(h.c475,h.c1000))}</b><div class="mu">${h.para?esc(fdia(h.para)):''}</div></div><span class="pill ${h.estado==='Cumplido'?'ok':'no'}">${h.estado==='Cumplido'?'Entregado':h.estado==='Cancelado'?'Cancelado':esc(h.estado)}</span></div>`).join('')}</div>`}
