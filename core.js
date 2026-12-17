@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.29';
+const VERSION='2.30';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -93,7 +93,9 @@ function fld(k,l,o={}){const t=o.t||'text',v=o.v??'';
 const num=v=>(v===''||v==null)?0:Number(String(v).replace(',','.'))||0;
 function wa(tel,msg){let t=String(tel||'').replace(/\D/g,'');if(!t)return null;if(t.startsWith('0'))t='593'+t.slice(1);else if(t.length===9)t='593'+t;return `https://wa.me/${t}?text=${encodeURIComponent(msg||'')}`}
 window.addEventListener('hashchange',render);window.addEventListener('online',vaciarCola);
-if('serviceWorker'in navigator){const hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(_){}}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||rl)return;rl=true;if(!document.querySelector('#sb,.hecho'))location.reload()})}
+if('serviceWorker'in navigator){const hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(_){}window.swReg=r}).catch(()=>{});let rl=false;
+ const chk=async()=>{if(document.hidden||rl)return;try{const t=await(await fetch('core.js?_='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VERSION='([^']+)'/);if(m&&m[1]!==VERSION){try{await window.swReg.update()}catch(_){}if(!rl&&!document.querySelector('#sb,.hecho')){rl=true;location.reload()}}else if(window.swReg)window.swReg.update().catch(()=>{})}catch(_){}};
+ document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);window.addEventListener('online',chk);setInterval(chk,120000);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||rl)return;rl=true;if(!document.querySelector('#sb,.hecho'))location.reload()})}
 
 /* texto de cantidades: siempre con unidad, nunca "82 475 35 1000" */
 const fq=(a,b)=>{const p=[];if(a)p.push(`${a} de 475 ml`);if(b)p.push(`${b} de 1000 ml`);return p.join(' · ')||'—'};
