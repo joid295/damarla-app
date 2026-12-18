@@ -4,7 +4,7 @@ const NOVEDADES=[
  {n:7.1,v:'2.32',a:1,t:'Permisos por persona',d:'En Menú → Permisos decides qué puede hacer cada vendedor: vender, cobrar, cargar la camioneta, producir, crear clientes, ver el dinero, ver Datos, editar. También cuánto tiempo tiene para deshacer.'},
  {n:6,v:'2.31',t:'Vuelto en los cobros',d:'Si te dan más de lo que deben (por ejemplo $20 por una deuda de $13), la app te pregunta cómo das el vuelto: en efectivo o por transferencia, y de qué cuenta sale.',g:'cobrar'},
  {n:5,v:'2.29',t:'Muestras y regalos sin cliente',d:'En Vender → Muestra o Regalo ya puedes seguir sin cliente registrado, con un nombre suelto si quieres, o elegir un cliente.',g:'regalo'},
- {n:4,v:'2.28',a:1,t:'Editar en lugar de anular',d:'En Historial y Datos, toca un movimiento y elige Editar. Queda marcado como “Editado” y “Ver cambios” muestra cómo era antes.',g:'editar'},
+ {n:4,v:'2.28',a:1,t:'Editar en lugar de anular',d:'En Registro (por día o en tablas), toca un movimiento y elige Editar. Queda marcado como “Editado” y “Ver cambios” muestra cómo era antes.',g:'editar'},
  {n:3,v:'2.27',t:'Cobrar más simple',d:'Elige las notas que paga el cliente y el monto se llena solo. Escoges Efectivo, Transferencia o Dividir, y si pagó menos, bajas el monto y lo que falta queda como deuda.',g:'cobrar'},
  {n:2,v:'2.24',t:'Respuesta a los pedidos de clientes',d:'Al responder un pedido eliges día, hora y si lo apruebas o rechazas. La app arma el mensaje de WhatsApp y tú lo envías con un toque.'},
  {n:1,v:'2.24',t:'Lotes de producción',d:'Al producir, la app sugiere el siguiente número de lote. Si olvidaste anotar botellas de un lote, puedes sumarlas después.',g:'produccion'}
@@ -34,7 +34,7 @@ const GUIAS={
   {s:'#vocn',x:'Si es para alguien que no está registrado, escribe su nombre (opcional) y toca “Seguir sin cliente registrado”.'},
   {x:'O también puedes elegir un cliente registrado más abajo. Luego pones las botellas y de dónde salen.'}]},
  editar:{ok:()=>isAdmin(),t:'Editar o anular',i:'edit',d:'Corregir un movimiento ya registrado',p:[
-  {r:'historial',x:'Todo lo que se registra aparece en Historial, ordenado por día.'},
+  {r:'historial',x:'Todo lo que se registra aparece en Registro, ordenado por día.'},
   {s:'.line',x:'Toca un movimiento para ver sus opciones.'},
   {x:'Los administradores pueden Editar: se corrige y queda marcado como “Editado”, con “Ver cambios” para ver el antes y el después.'},
   {x:'Anular es para cuando el movimiento no debió existir. Los vendedores solo pueden deshacer lo suyo, dentro del tiempo que les den.'}]},
@@ -46,9 +46,10 @@ const GUIAS={
  deshacer:{ok:()=>!isAdmin()&&can('vender'),t:'Deshacer un error',i:'back',d:'Qué hacer si te equivocas al registrar',p:[
   {r:'hoy',x:'Si registras algo mal, no pasa nada: puedes deshacerlo tú mismo durante un tiempo corto.'},
   {s:'#undo',x:'Aquí aparece “Lo último que registraste”, con un botón Deshacer. Pasado el tiempo, hay que pedirle a un administrador que lo corrija.'}]},
- datos:{ok:()=>can('datos')&&(isAdmin()||(S.user&&S.user.rol==='Socio')),t:'Historial y Datos',i:'book',d:'Dónde ver todo lo que se registró',p:[
-  {r:'historial',x:'Historial muestra cada movimiento por día: ventas, cobros, cajas, producción y más, con la cuenta a donde fue el dinero.'},
-  {r:'datos',x:'Datos muestra las tablas completas, como en la hoja. Sirve para revisar y buscar.'},
+ datos:{ok:()=>can('datos')&&(isAdmin()||(S.user&&S.user.rol==='Socio')),t:'Registro: por día y tablas',i:'book',d:'Dónde ver todo lo que se registró',p:[
+  {r:'historial',x:'Registro muestra cada movimiento por día: ventas, cobros, cajas, producción y más, con la cuenta a donde fue el dinero.'},
+  {s:'.seg',x:'Con este interruptor cambias entre “Por día” y “Tablas”.'},
+  {r:'datos',x:'En Tablas ves los datos completos, como en la hoja. Sirve para revisar y buscar.'},
   {x:'Lo que se editó lleva la marca “Editado”, y “Ver cambios” muestra cómo era antes y cómo quedó.'}]},
  permisos:{ok:()=>isAdmin(),t:'Permisos de las personas',i:'key',d:'Decidir qué puede hacer cada vendedor',p:[
   {r:'permisos',x:'Aquí decides qué puede hacer cada persona que no es administrador. Tú y Belén siempre pueden todo.'},
