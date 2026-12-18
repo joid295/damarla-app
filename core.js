@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.38';
+const VERSION='2.39';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

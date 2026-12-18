@@ -5,7 +5,7 @@ R.mas=async()=>{const a=isAdmin(),so=S.user.rol==='Socio',t=(r,i,l,s,c)=>`<a cla
  sec=(n,l)=>{l=l.filter(Boolean);return l.length?`<div class="k" style="margin:6px 4px -2px">${n}</div><div class="col" style="gap:8px">${l.join('')}</div>`:''};
  return `${head('Menú')}<div class="card row"><div class="av">${ini(S.user.nombre)}</div><div class="f1"><h3>${esc(S.user.nombre)}</h3><div class="mu">${esc(S.user.rol)}</div></div></div>
  ${sec('Clientes',[t('clientes','users','Clientes','Fichas, precios, pedidos y visitas'),S.user.rol==='Productor'?'':t('pedidos','box','Pedidos','Lo que piden los clientes, día por día','war'),t('cartera','card','Cartera','Quién me debe y desde cuándo','')])}
- ${sec('Dinero',[can('camioneta')||can('cuentas')?t('caja','cash','Caja y dinero','Efectivo en mano, entregas y cierre','ok'):'',a||so?t('informes','chart','Informes',a?'Mes, impuestos, mermas y facturas':'Resumen del negocio','war'):''])}
+ ${sec('Dinero',[can('camioneta')||can('cuentas')?t('caja','cash','Caja y dinero','Efectivo en mano, entregas y cierre','ok'):'',a||so?t('gastos','cash','Gastos','Por categoría: cuántas veces y cuándo','war'):'',a||so?t('informes','chart','Informes',a?'Mes, impuestos, mermas y facturas':'Resumen del negocio','war'):''])}
  ${sec('Registro',[can('datos')?t('historial','clock','Registro',a||so?'Todo lo registrado: por día o en tablas completas':'Todo lo registrado, por día','inf'):'',a?t('revision','check','Revisión semanal','Contar y comparar con el sistema','war'):''])}
  ${sec('Administración',[a?t('personas','users','Personas','Crear, PIN y permisos de cada una','war'):''])}
  ${sec('Ayuda',[t('ayuda','book','Ayuda y novedades','Guías paso a paso y lo nuevo de la app','inf')])}
@@ -168,11 +168,27 @@ R.informes=async p=>{const dias=p.dias||0;const m=await llamar('informe_mes',dia
  return `${head('Informes')}<div class="seg"><button class="${!dias?'on':''}" onclick="go('informes',{})">Este mes</button><button class="${dias===7?'on':''}" onclick="go('informes',{dias:7})">7 días</button><button class="${dias===30?'on':''}" onclick="go('informes',{dias:30})">30 días</button></div>
  <div class="hero">${petal}<div style="position:relative"><div class="k" style="color:#fff;opacity:.8">Ventas ${fdate(m.desde)} – ${fdate(m.hasta)}</div><div class="big">${money(v.ventas)}</div><div style="font-size:13px;opacity:.85;margin-top:4px">${fq(v.b475,v.b1000)} · ${v.n||0} ventas</div></div></div>
  <div class="g2"><div class="card"><div class="k">Cobrado</div><div class="fr" style="font-size:24px;font-weight:700">${money(m.cobros)}</div></div><div class="card"><div class="k">Gastos</div><div class="fr" style="font-size:24px;font-weight:700">${money(m.gastos_total)}</div></div></div>
- <div class="card"><h3>Gastos por categoría</h3>${(m.gastos||[]).map(g=>`<div class="line"><span class="f1">${esc(g.categoria)}</span><b>${money(g.monto)}</b></div>`).join('')||'<div class="mu">Sin gastos</div>'}</div>
+ <div class="card"><h3>Gastos por categoría</h3>${(m.gastos||[]).map(g=>`<div class="line" onclick="go('gastos',{cat:'${jq(g.categoria)}'})"><span class="f1">${esc(g.categoria)}</span><b>${money(g.monto)}</b></div>`).join('')||'<div class="mu">Sin gastos</div>'}<button class="btn sec sm" style="margin-top:8px" onclick="go('gastos',{})">Ver el detalle de gastos</button></div>
  <div class="card"><h3>Mejores clientes</h3>${(m.top_clientes||[]).map(c=>`<div class="line"><span class="f1">${esc(c.cliente)}</span><b>${money(c.ventas)}</b></div>`).join('')||'<div class="mu">Sin ventas</div>'}</div>
  ${(m.por_vendedor||[]).length?`<div class="card"><h3>Por vendedor</h3>${m.por_vendedor.map(c=>`<div class="line"><span class="f1">${esc(c.vendedor)} <span class="mu">${c.botellas} bot.</span></span><b>${money(c.ventas)}</b></div>`).join('')}</div>`:''}
  <div class="card row sp"><div><div class="k">Cartera total</div><div class="fr" style="font-size:24px;font-weight:700">${money(m.cartera.debe_total)}</div></div><span class="pill mal">${m.cartera.clientes} clientes</span></div>
  ${m.mermas&&m.mermas.danadas!=null?`<div class="card"><div class="row sp"><h3>Mermas</h3>${isAdmin()?`<button class="btn sec sm" onclick="mermas('${m.desde}','${m.hasta}')">Revisar y aprobar</button>`:''}</div><div class="mu">${m.mermas.danadas} dañadas · descuadre ${m.mermas.descuadre}</div></div>`:''}${imp}${sug}${isAdmin()?`<div class="g2"><button class="btn sec" onclick="costosIva()">Costos e IVA</button><button class="btn sec" onclick="go('datos')">Ver tablas</button></div>`:''}`};
+
+/* ---------- GASTOS: detalle por categoría y mes ---------- */
+const MESES=['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+R.gastos=async p=>{const cat=p.cat||'';const d=await llamar('gastos_detalle',{categoria:cat,anio:p.anio,mes:p.mes});
+ const ym=(a,m)=>({anio:m<1?a-1:m>12?a+1:a,mes:m<1?12:m>12?1:m}),pv=ym(d.anio,d.mes-1),nx=ym(d.anio,d.mes+1),hoy=new Date(),esFut=d.anio*12+d.mes>=hoy.getFullYear()*12+hoy.getMonth()+1;
+ const go2=(o)=>`go('gastos',${JSON.stringify({cat,...o}).replace(/"/g,'&quot;')})`;
+ const its=d.items||[],tot=its.reduce((s,x)=>s+Number(x.monto||0),0),n=its.length,ult=its[0]?its[0].fecha:null;
+ const cats=d.categorias||[],totAll=cats.reduce((s,c)=>s+Number(c.monto),0);
+ const chips=`<div class="chips"><span class="${!cat?'on':''}" onclick="${go2({cat:'',anio:d.anio,mes:d.mes})}">Todas · ${money(totAll)}</span>${cats.map(c=>`<span class="${cat===c.categoria?'on':''}" onclick="${go2({cat:c.categoria,anio:d.anio,mes:d.mes})}">${esc(c.categoria)} · ${c.n}</span>`).join('')}</div>`;
+ const fila=x=>`<div class="line"><div class="f1"><b>${esc(x.concepto||x.categoria)}</b><div class="mu">${fdate(x.fecha)}${!cat?' · '+esc(x.categoria):''}${x.proveedor?' · '+esc(x.proveedor):''} · ${esc(x.cuenta||'')}${x.factura?' · Fact. '+esc(x.factura):''}${x.registro?' · '+esc(x.registro):''}</div></div><b>${money(x.monto)}</b></div>`;
+ const lista=!cat?its.map(fila).join(''):its.map(fila).join('');
+ return `${head('Gastos')}
+ <div class="row sp"><button class="back" aria-label="Mes anterior" onclick="${go2({anio:pv.anio,mes:pv.mes})}">${ico('back',20)}</button><b class="fr" style="font-size:20px;text-transform:capitalize">${MESES[d.mes]} ${d.anio}</b><button class="back" aria-label="Mes siguiente" ${esFut?'disabled style="opacity:.3"':`onclick="${go2({anio:nx.anio,mes:nx.mes})}"`}><span style="display:inline-flex;transform:scaleX(-1)">${ico('back',20)}</span></button></div>
+ ${chips}
+ <div class="hero">${petal}<div style="position:relative"><div class="k" style="color:#fff;opacity:.8">${cat?esc(cat):'Todos los gastos'}</div><div class="big">${money(tot)}</div><div style="font-size:13px;opacity:.85;margin-top:4px">${n} ${n===1?'vez':'veces'}${n?` · promedio ${money(tot/n)}`:''}${ult?` · último ${fdate(ult)}`:''}</div></div></div>
+ <div class="card"><h3>${cat?'Cada vez que se gastó':'Detalle del mes'}</h3>${lista||`<div class="mu">Sin gastos${cat?' en esta categoría':''} este mes.${d.anterior?' Último antes: '+fdate(d.anterior)+'.':''}</div>`}</div>`};
 function numFactura(id){sheet('Número de factura',fld('numero','N° (001-001-000000000)'),async v=>{await llamar('guardar_factura',{id,numero:v.numero});toast('Factura guardada');render()})}
 
 /* ---------- HISTORIAL ---------- */
