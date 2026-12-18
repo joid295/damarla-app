@@ -79,8 +79,4 @@ function novAbrir(forzar){const vis=Number(LS.dmNov||0),l=novLista(NOVEDADES.fil
  closeSheet();const d=document.createElement('div');d.className='sheet-bg';d.style.cssText='position:fixed;inset:0;background:rgba(20,6,12,.55);z-index:25;display:flex;align-items:flex-end;justify-content:center';
  d.innerHTML=`<div style="background:var(--bg2);width:100%;max-width:520px;max-height:86vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 16px 24px" class="col"><h2>Novedades</h2><div class="mu">Esto cambió en la app desde la última vez que entraste.</div>${l.slice(0,6).map(novTarjeta).join('')}<button class="btn" id="nvok">Entendido</button></div>`;
  document.body.append(d);d.querySelector('#nvok').onclick=()=>{try{LS.dmNov=String(Math.max(...NOVEDADES.map(x=>x.n)))}catch(_){}d.remove()};d.onclick=e=>{if(e.target===d)d.querySelector('#nvok').click()}}
-function ayudaBoton(){const r=curRoute(),ok=S.token&&r!=='login'&&r!=='pin',b=document.getElementById('hlp');
- if(!ok){if(b)b.remove();return}if(b)return;const x=document.createElement('button');x.id='hlp';x.textContent='?';x.setAttribute('aria-label','Ayuda');
- x.style.cssText='position:fixed;right:16px;bottom:96px;width:42px;height:42px;border-radius:50%;border:0;background:var(--vino);color:#fff;font:800 20px system-ui;box-shadow:0 8px 20px rgba(0,0,0,.3);z-index:15';x.onclick=()=>{if(document.getElementById('tour'))return;go('ayuda')};document.body.append(x)}
-window.addEventListener('hashchange',()=>setTimeout(ayudaBoton,50));
-setTimeout(()=>{ayudaBoton();if(S.token&&curRoute()!=='login'&&curRoute()!=='pin')novAbrir()},1500);
+setTimeout(()=>{if(S.token&&curRoute()!=='login'&&curRoute()!=='pin')novAbrir()},1500);

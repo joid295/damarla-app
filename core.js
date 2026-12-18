@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.33';
+const VERSION='2.34';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,6 +8,8 @@ const money=n=>(n<0?'−':'')+'$'+Math.abs(Number(n||0)).toFixed(2);
 const LS=localStorage, tryJ=(k,d)=>{try{return JSON.parse(LS[k]||'')??d}catch{return d}};
 const S={token:LS.dmToken||'',user:tryJ('dmUser',null),cola:tryJ('dmCola',[]),clientes:null,params:{}};
 const isAdmin=()=>S.user&&S.user.rol==='Admin';
+const CUENTAS=['Efectivo','Caja chica','Caja grande','Ahorros'],CUENTAS3=['Caja chica','Caja grande','Ahorros'];
+async function personas(){if(!S.pers){try{S.pers=(await llamar('personas')).items}catch(_){S.pers=[]}}return S.pers.length?S.pers:['David','Belén','Vendedor']}
 const can=p=>isAdmin()||!(((S.perm||{}).deny)||[]).includes(p);
 const ini=n=>String(n||'?').replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 const fdate=d=>{if(!d)return'';const[y,m,dd]=String(d).slice(0,10).split('-');return `${dd} ${['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m]}`};
@@ -70,7 +72,8 @@ const back=()=>history.length>1?history.back():go('hoy');
 function curRoute(){return(location.hash.replace('#/','')||'hoy').split('?')[0]}
 function nav(r){const it=[['hoy','Hoy','home'],['vender','Vender','bag'],['cobrar','Cobrar','card'],['bandeja','Bandeja','inbox'],['stock','Stock','box']].filter(x=>(x[0]!=='vender'||can('vender'))&&(x[0]!=='cobrar'||can('cobrar')));
  return `<div class="nav">${it.map(([k,t,i])=>`<a href="#/${k}" onclick="S.params={}" class="${r===k?'on':''}"><span>${ico(i)}${k==='bandeja'&&S.band>0?`<b>${S.band}</b>`:''}</span>${t}</a>`).join('')}</div>`}
-const head=(t,sub)=>`<div class="row"><button class="back" onclick="back()" aria-label="Volver">${ico('back')}</button><h2 class="f1">${esc(t)}</h2>${sub||''}</div>`;
+const head=(t,sub)=>`<div class="row"><button class="back" onclick="back()" aria-label="Volver">${ico('back')}</button><h2 class="f1">${esc(t)}</h2>${sub||''}${t==='Ayuda'?'':ayudaBtn()}</div>`;
+const ayudaBtn=()=>`<button class="back" aria-label="Ayuda" style="font-weight:800;font-size:18px" onclick="go('ayuda')">?</button>`;
 async function render(){const app=$('#app');let r=curRoute();
  if(!S.token&&r!=='login'){location.hash='#/login';return}
  if(S.token&&r==='login'){location.hash='#/hoy';return}
