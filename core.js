@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.31';
+const VERSION='2.32';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,6 +8,7 @@ const money=n=>(n<0?'−':'')+'$'+Math.abs(Number(n||0)).toFixed(2);
 const LS=localStorage, tryJ=(k,d)=>{try{return JSON.parse(LS[k]||'')??d}catch{return d}};
 const S={token:LS.dmToken||'',user:tryJ('dmUser',null),cola:tryJ('dmCola',[]),clientes:null,params:{}};
 const isAdmin=()=>S.user&&S.user.rol==='Admin';
+const can=p=>isAdmin()||!(((S.perm||{}).deny)||[]).includes(p);
 const ini=n=>String(n||'?').replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 const fdate=d=>{if(!d)return'';const[y,m,dd]=String(d).slice(0,10).split('-');return `${dd} ${['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m]}`};
 const hoyISO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
@@ -60,20 +61,21 @@ function hecho(titulo,filas,id,nota){
  document.body.append(d);const close=()=>d.remove();$('#hok').onclick=close;const u=$('#hun');if(u)u.onclick=()=>{close();anular(id,true)};d.onclick=e=>{if(e.target===d)close()}}
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
-function salir(silent){if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+function salir(silent){S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
 
 /* ---- navegación ---- */
 const R={};
 function go(r,p){S.params=p||{};const h='#/'+r;if(location.hash===h)render();else location.hash=h}
 const back=()=>history.length>1?history.back():go('hoy');
 function curRoute(){return(location.hash.replace('#/','')||'hoy').split('?')[0]}
-function nav(r){const it=[['hoy','Hoy','home'],['vender','Vender','bag'],['cobrar','Cobrar','card'],['bandeja','Bandeja','inbox'],['stock','Stock','box']];
+function nav(r){const it=[['hoy','Hoy','home'],['vender','Vender','bag'],['cobrar','Cobrar','card'],['bandeja','Bandeja','inbox'],['stock','Stock','box']].filter(x=>(x[0]!=='vender'||can('vender'))&&(x[0]!=='cobrar'||can('cobrar')));
  return `<div class="nav">${it.map(([k,t,i])=>`<a href="#/${k}" onclick="S.params={}" class="${r===k?'on':''}"><span>${ico(i)}${k==='bandeja'&&S.band>0?`<b>${S.band}</b>`:''}</span>${t}</a>`).join('')}</div>`}
 const head=(t,sub)=>`<div class="row"><button class="back" onclick="back()" aria-label="Volver">${ico('back')}</button><h2 class="f1">${esc(t)}</h2>${sub||''}</div>`;
 async function render(){const app=$('#app');let r=curRoute();
  if(!S.token&&r!=='login'){location.hash='#/login';return}
  if(S.token&&r==='login'){location.hash='#/hoy';return}
  if(S.user&&S.user.cambiar&&r!=='pin'){location.hash='#/pin';return}
+ if(S.token&&(!S.permT||Date.now()-S.permT>120000)){S.permT=Date.now();llamar('mis_permisos').then(p=>{const a=JSON.stringify((S.perm||{}).deny||[]),b=JSON.stringify((p||{}).deny||[]);S.perm=p;if(a!==b)render()}).catch(()=>{})}
  const f=R[r]||R.hoy;app.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
  try{const html=await f(S.params||{});if(curRoute()!==r)return;app.innerHTML=html;window.scrollTo(0,0);if(R[r+'_after'])R[r+'_after']()}
  catch(e){app.innerHTML=`<div class="card"><b>No se pudo cargar</b><p class="mu">${esc(e.message)}</p><button class="btn" onclick="render()">Reintentar</button></div>`}
