@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.36';
+const VERSION='2.37';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -123,6 +123,18 @@ async function avisosActivar(){try{if(!avisosOk())throw new Error('Este navegado
  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});
  await llamar('guardar_push',{...JSON.parse(JSON.stringify(s)),dispositivo:navigator.userAgent.slice(0,100)});toast('Avisos activados en este teléfono');render()}catch(e){toast(e.message,'err')}}
 async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await llamar('quitar_push',{endpoint:s.endpoint});await s.unsubscribe()}toast('Avisos desactivados');render()}catch(e){toast(e.message,'err')}}
+
+
+/* ---------- ALARMA DE PEDIDOS (dentro de la app) ---------- */
+let AC=null,ALM=null;
+const audioOn=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(_){}};
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,audioOn,{passive:true}));
+function sonar(){if(!AC)return;try{const t0=AC.currentTime;[[880,0],[1175,.22],[880,.44],[1175,.66],[1568,.9]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.9,t0+d+.02);g.gain.setValueAtTime(.9,t0+d+.17);g.gain.linearRampToValueAtTime(0,t0+d+.2);o.start(t0+d);o.stop(t0+d+.22)})}catch(_){}}
+function alarmaQuitar(){clearInterval(ALM);ALM=null;const e=document.getElementById('alarma');if(e)e.remove();try{navigator.vibrate&&navigator.vibrate(0)}catch(_){}}
+function alarmaPedido(d){alarmaQuitar();const e=document.createElement('div');e.id='alarma';e.setAttribute('role','alertdialog');
+ e.innerHTML=`<div class="alm"><div class="almi">${ico('inbox',40)}</div><h1>${esc(d.t||'Pedido nuevo')}</h1><p>${esc(d.b||'')}</p><button class="btn" onclick="alarmaQuitar();go('pedidos')">Ver pedido</button><button class="btn sec" onclick="alarmaQuitar()">Silenciar</button></div>`;document.body.append(e);
+ const t=()=>{sonar();try{navigator.vibrate&&navigator.vibrate([500,150,500,150,800])}catch(_){}};t();let n=0;ALM=setInterval(()=>{if(++n>=20)return clearInterval(ALM);t()},5000)}
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data&&ev.data.push;if(d&&d.k==='pedido'&&!document.hidden)alarmaPedido(d)});
 
 /* ---------- FOTOS DE COMPROBANTES ---------- */
 const FT={};

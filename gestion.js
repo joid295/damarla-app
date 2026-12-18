@@ -318,7 +318,7 @@ async function inactivos(){const r=await llamar('clientes_inactivos');sheet('Cli
 async function reactivar(n){await llamar('reactivar_cliente',{cliente:n});S.clientes=null;toast('Cliente reactivado');document.getElementById('sx')&&document.getElementById('sx').click();go('clientes')}
 
 R.mas_after=async()=>{const el=document.getElementById('avisos');if(!el)return;const e=await avisosEstado();
- const txt={on:['Avisos activados','Te llegan ventas, cobros, pedidos y diferencias.','<button class="btn sec sm" onclick="avisosQuitar()">Desactivar</button>'],off:['Activar avisos','Entérate de ventas, cobros y pedidos al instante.','<button class="btn ok sm" onclick="avisosActivar()">Activar</button>'],
+ const txt={on:['Avisos activados','Te llegan ventas, cobros, pedidos y diferencias.','<button class="btn sec sm" onclick="audioOn();alarmaPedido({t:\'Pedido nuevo\',b:\'Así suena y se ve un pedido\'})">Probar alarma</button><button class="btn sec sm" onclick="avisosQuitar()">Desactivar</button>'],off:['Activar avisos','Entérate de ventas, cobros y pedidos al instante.','<button class="btn ok sm" onclick="avisosActivar()">Activar</button>'],
   ios:['Avisos en iPhone','Primero instala la app: en Safari toca Compartir → "Agregar a pantalla de inicio" y ábrela desde ahí.',''],bloq:['Avisos bloqueados','Permítelos en los ajustes del navegador para este sitio.',''],no:['Avisos no disponibles','Este navegador no los permite.','']}[e];
  el.innerHTML=`<div class="card row sp"><div class="f1"><b>${txt[0]}</b><div class="mu">${txt[1]}</div></div>${txt[2]}</div>`};
 

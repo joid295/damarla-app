@@ -1,6 +1,7 @@
 /* Ayuda · Novedades · Guías paso a paso */
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
+ {n:9,v:'2.37',t:'Los pedidos ya no se pasan por alto',d:'Cuando llega un pedido, el aviso vibra fuerte y se queda en la pantalla hasta que lo toques. Con la app abierta suena una alarma y sale un cartel grande. Pruébalo en Menú → Avisos → Probar alarma.'},
  {n:8.1,v:'2.36',t:'Transferencias solo a Caja chica o Caja grande',d:'Al vender o cobrar por transferencia solo puedes elegir Caja chica o Caja grande. El vuelto por transferencia puede salir de Caja chica, Caja grande o Ahorros.'},
  {n:7,v:'2.32',t:'Ayuda y novedades',d:'Ahora hay un botón ? en toda la app. Ahí encuentras guías paso a paso, distintas según lo que puedes hacer tú, y las novedades de cada versión.',g:'cobrar'},
  {n:7.1,v:'2.32',a:1,t:'Permisos por persona',d:'En Menú → Personas decides qué puede hacer cada vendedor: vender, cobrar, cargar la camioneta, producir, crear clientes, ver el dinero, ver Datos, editar. También cuánto tiempo tiene para deshacer.'},
