@@ -1,7 +1,9 @@
 /* Ayuda · Novedades · Guías paso a paso */
 const NOVEDADES=[
+ {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
+ {n:8.1,v:'2.36',t:'Transferencias solo a Caja chica o Caja grande',d:'Al vender o cobrar por transferencia solo puedes elegir Caja chica o Caja grande. El vuelto por transferencia puede salir de Caja chica, Caja grande o Ahorros.'},
  {n:7,v:'2.32',t:'Ayuda y novedades',d:'Ahora hay un botón ? en toda la app. Ahí encuentras guías paso a paso, distintas según lo que puedes hacer tú, y las novedades de cada versión.',g:'cobrar'},
- {n:7.1,v:'2.32',a:1,t:'Permisos por persona',d:'En Menú → Permisos decides qué puede hacer cada vendedor: vender, cobrar, cargar la camioneta, producir, crear clientes, ver el dinero, ver Datos, editar. También cuánto tiempo tiene para deshacer.'},
+ {n:7.1,v:'2.32',a:1,t:'Permisos por persona',d:'En Menú → Personas decides qué puede hacer cada vendedor: vender, cobrar, cargar la camioneta, producir, crear clientes, ver el dinero, ver Datos, editar. También cuánto tiempo tiene para deshacer.'},
  {n:6,v:'2.31',t:'Vuelto en los cobros',d:'Si te dan más de lo que deben (por ejemplo $20 por una deuda de $13), la app te pregunta cómo das el vuelto: en efectivo o por transferencia, y de qué cuenta sale.',g:'cobrar'},
  {n:5,v:'2.29',t:'Muestras y regalos sin cliente',d:'En Vender → Muestra o Regalo ya puedes seguir sin cliente registrado, con un nombre suelto si quieres, o elegir un cliente.',g:'regalo'},
  {n:4,v:'2.28',a:1,t:'Editar en lugar de anular',d:'En Registro (por día o en tablas), toca un movimiento y elige Editar. Queda marcado como “Editado” y “Ver cambios” muestra cómo era antes.',g:'editar'},
@@ -51,9 +53,10 @@ const GUIAS={
   {s:'.seg',x:'Con este interruptor cambias entre “Por día” y “Tablas”.'},
   {r:'datos',x:'En Tablas ves los datos completos, como en la hoja. Sirve para revisar y buscar.'},
   {x:'Lo que se editó lleva la marca “Editado”, y “Ver cambios” muestra cómo era antes y cómo quedó.'}]},
- permisos:{ok:()=>isAdmin(),t:'Permisos de las personas',i:'key',d:'Decidir qué puede hacer cada vendedor',p:[
-  {r:'permisos',x:'Aquí decides qué puede hacer cada persona que no es administrador. Tú y Belén siempre pueden todo.'},
-  {s:'.chips',x:'Estos perfiles aplican un conjunto de permisos con un toque: de confianza, o externo (sin dinero, producción ni datos).'},
+ permisos:{ok:()=>isAdmin(),t:'Personas y permisos',i:'users',d:'Crear personas, reiniciar PIN y decidir qué puede hacer cada una',p:[
+  {r:'personas',x:'Aquí ves a todas las personas de la app. Con el botón + creas una nueva, y se le genera un PIN temporal.'},
+  {x:'En cada persona puedes reiniciar su PIN si lo olvidó, o desactivarla si ya no trabaja con ustedes.'},
+  {s:'details',x:'Toca “Permisos” para abrirlos. Hay perfiles de un toque: de confianza, o externo (sin dinero, producción ni datos).'},
   {x:'Debajo hay un interruptor por cada cosa: apágalo para que esa persona ya no pueda hacerla. El servidor lo hace cumplir.'},
   {x:'Al final eliges cuánto tiempo tiene para deshacer lo que registró. Los cambios se guardan solos.'}]}
 };
