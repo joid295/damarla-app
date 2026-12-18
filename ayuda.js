@@ -1,6 +1,6 @@
 /* Ayuda · Novedades · Guías paso a paso */
 const NOVEDADES=[
- {n:7,v:'2.32',t:'Ayuda y novedades',d:'Ahora hay un botón ? en toda la app. Ahí encuentras guías paso a paso y las novedades de cada versión.',g:'cobrar'},
+ {n:7,v:'2.32',t:'Ayuda y novedades',d:'Ahora hay un botón ? en toda la app. Ahí encuentras guías paso a paso, distintas según lo que puedes hacer tú, y las novedades de cada versión.',g:'cobrar'},
  {n:7.1,v:'2.32',a:1,t:'Permisos por persona',d:'En Menú → Permisos decides qué puede hacer cada vendedor: vender, cobrar, cargar la camioneta, producir, crear clientes, ver el dinero, ver Datos, editar. También cuánto tiempo tiene para deshacer.'},
  {n:6,v:'2.31',t:'Vuelto en los cobros',d:'Si te dan más de lo que deben (por ejemplo $20 por una deuda de $13), la app te pregunta cómo das el vuelto: en efectivo o por transferencia, y de qué cuenta sale.',g:'cobrar'},
  {n:5,v:'2.29',t:'Muestras y regalos sin cliente',d:'En Vender → Muestra o Regalo ya puedes seguir sin cliente registrado, con un nombre suelto si quieres, o elegir un cliente.',g:'regalo'},
@@ -10,35 +10,53 @@ const NOVEDADES=[
  {n:1,v:'2.24',t:'Lotes de producción',d:'Al producir, la app sugiere el siguiente número de lote. Si olvidaste anotar botellas de un lote, puedes sumarlas después.',g:'produccion'}
 ];
 const GUIAS={
- vender:{t:'Vender',i:'bag',d:'Cómo registrar una venta',p:[
+ vender:{ok:()=>can('vender'),t:'Vender',i:'bag',d:'Cómo registrar una venta',p:[
   {r:'vender',x:'Vender es la pantalla donde registras una venta. Primero eliges a quién.'},
   {s:'#vq',x:'Escribe el nombre y toca al cliente. Si es nuevo, créalo antes en Clientes.'},
   {x:'Después pones cuántas botellas de 475 y de 1000 ml le vendes. El precio sale solo de su ficha.'},
   {x:'Eliges si pagó todo, una parte o nada, y si fue en efectivo o transferencia. Lo que falte queda como deuda.'},
   {x:'Al final tocas “Registrar venta”. Si te equivocas, en 30 minutos puedes deshacerla desde Hoy.'}]},
- cobrar:{t:'Cobrar',i:'card',d:'Cómo cobrar una deuda, con vuelto',p:[
+ cobrar:{ok:()=>can('cobrar'),t:'Cobrar',i:'card',d:'Cómo cobrar una deuda, con vuelto',p:[
   {r:'cobrar',x:'Cobrar sirve para registrar lo que un cliente te paga de lo que debe.'},
   {s:'#cq',x:'Busca y toca al cliente que te paga.'},
   {x:'Verás sus notas sin cobrar. Toca las que paga: el monto se llena solo.'},
   {x:'Elige Efectivo, Transferencia o Dividir. Si pagó menos, baja el monto: lo que falta sigue como deuda.'},
   {x:'Si te dan más de lo que debe, aparece “Te sobran…”. Ahí eliges si das el vuelto en efectivo o por transferencia, y de qué cuenta sale.'},
   {x:'Toca “Registrar cobro”. El cobro queda por lo que de verdad debía.'}]},
- produccion:{t:'Registrar producción',i:'leaf',d:'Cómo anotar un lote nuevo',p:[
+ produccion:{ok:()=>isAdmin(),t:'Registrar producción',i:'leaf',d:'Cómo anotar un lote nuevo',p:[
   {r:'stock',x:'La producción se registra desde Stock (solo administradores).'},
   {s:'[onclick="abrirAccion(\'produccion\')"]',x:'Toca “Producir”.'},
   {x:'La app sugiere el siguiente número de lote. Pon la fecha, las botellas buenas, las rotas y las tapas dañadas.'},
   {x:'Si olvidaste anotar botellas de un lote anterior, dentro del mismo formulario hay un botón para sumarlas a ese lote.'}]},
- regalo:{t:'Muestra o regalo',i:'gift',d:'Entregar sin cobrar, con o sin cliente',p:[
+ regalo:{ok:()=>can('vender'),t:'Muestra o regalo',i:'gift',d:'Entregar sin cobrar, con o sin cliente',p:[
   {r:'vender',pa:{modo:'Regalo'},x:'Un regalo o una muestra se registra en Vender, eligiendo ese modo arriba.'},
   {s:'.seg',x:'Aquí cambias entre Venta, Cambio, Muestra y Regalo.'},
   {s:'#vocn',x:'Si es para alguien que no está registrado, escribe su nombre (opcional) y toca “Seguir sin cliente registrado”.'},
   {x:'O también puedes elegir un cliente registrado más abajo. Luego pones las botellas y de dónde salen.'}]},
- editar:{t:'Editar o anular',i:'edit',d:'Corregir un movimiento ya registrado',p:[
+ editar:{ok:()=>isAdmin(),t:'Editar o anular',i:'edit',d:'Corregir un movimiento ya registrado',p:[
   {r:'historial',x:'Todo lo que se registra aparece en Historial, ordenado por día.'},
   {s:'.line',x:'Toca un movimiento para ver sus opciones.'},
   {x:'Los administradores pueden Editar: se corrige y queda marcado como “Editado”, con “Ver cambios” para ver el antes y el después.'},
-  {x:'Anular es para cuando el movimiento no debió existir. Los vendedores solo pueden deshacer lo suyo, dentro del tiempo que les den.'}]}
+  {x:'Anular es para cuando el movimiento no debió existir. Los vendedores solo pueden deshacer lo suyo, dentro del tiempo que les den.'}]},
+ camioneta:{ok:()=>can('camioneta'),t:'Cargar la camioneta',i:'truck',d:'Cargar, devolver, contar y cerrar la ruta',p:[
+  {r:'stock',x:'Todo lo de la camioneta se hace desde Stock, en el bloque Acciones.'},
+  {s:'[onclick="abrirAccion(\'ruta\')"]',x:'“Cargar” sirve para cargar botellas desde Planta o Casa, o para devolver las que sobraron.'},
+  {s:'[onclick="abrirAccion(\'conteo\')"]',x:'“Conteo” es para contar lo que tienes físicamente. Si no coincide con el sistema, le llega un aviso al administrador.'},
+  {s:'[onclick="abrirAccion(\'perdida\')"]',x:'Si se rompe o se daña una botella, anótala en “Pérdida” para que el stock cuadre.'}]},
+ deshacer:{ok:()=>!isAdmin()&&can('vender'),t:'Deshacer un error',i:'back',d:'Qué hacer si te equivocas al registrar',p:[
+  {r:'hoy',x:'Si registras algo mal, no pasa nada: puedes deshacerlo tú mismo durante un tiempo corto.'},
+  {s:'#undo',x:'Aquí aparece “Lo último que registraste”, con un botón Deshacer. Pasado el tiempo, hay que pedirle a un administrador que lo corrija.'}]},
+ datos:{ok:()=>can('datos')&&(isAdmin()||(S.user&&S.user.rol==='Socio')),t:'Historial y Datos',i:'book',d:'Dónde ver todo lo que se registró',p:[
+  {r:'historial',x:'Historial muestra cada movimiento por día: ventas, cobros, cajas, producción y más, con la cuenta a donde fue el dinero.'},
+  {r:'datos',x:'Datos muestra las tablas completas, como en la hoja. Sirve para revisar y buscar.'},
+  {x:'Lo que se editó lleva la marca “Editado”, y “Ver cambios” muestra cómo era antes y cómo quedó.'}]},
+ permisos:{ok:()=>isAdmin(),t:'Permisos de las personas',i:'key',d:'Decidir qué puede hacer cada vendedor',p:[
+  {r:'permisos',x:'Aquí decides qué puede hacer cada persona que no es administrador. Tú y Belén siempre pueden todo.'},
+  {s:'.chips',x:'Estos perfiles aplican un conjunto de permisos con un toque: de confianza, o externo (sin dinero, producción ni datos).'},
+  {x:'Debajo hay un interruptor por cada cosa: apágalo para que esa persona ya no pueda hacerla. El servidor lo hace cumplir.'},
+  {x:'Al final eliges cuánto tiempo tiene para deshacer lo que registró. Los cambios se guardan solos.'}]}
 };
+const guiasVisibles=()=>Object.entries(GUIAS).filter(([k,g])=>!g.ok||g.ok());
 let TR=null;
 function tourStop(){const t=document.getElementById('tour');if(t)t.remove();TR=null}
 async function tourStart(id,i){closeSheet();tourStop();const g=GUIAS[id];if(!g)return;TR={id,i:i||0};await tourStep()}
@@ -53,10 +71,10 @@ async function tourStep(){const g=GUIAS[TR.id],p=g.p[TR.i];
  t.innerHTML=box+`<div style="pointer-events:auto;position:absolute;left:14px;right:14px;max-width:492px;margin:auto;${top?'top:14px':'bottom:96px'};background:var(--bg2);border-radius:22px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.35)" class="col"><div class="row sp"><span class="k">${esc(g.t)} · paso ${TR.i+1} de ${n}</span><a style="font-weight:800;color:var(--mu)" onclick="tourStop()">Salir</a></div><div style="font-size:16px;line-height:1.45">${esc(p.x)}</div><div class="bar">${TR.i>0?'<button class="btn sec" onclick="TR.i--;tourStep()">Atrás</button>':''}<button class="btn w" onclick="${last?'tourStop()':'TR.i++;tourStep()'}">${last?'Listo':'Siguiente'}</button></div></div>`;
  document.body.append(t)}
 R.ayuda=async()=>`${head('Ayuda')}<div class="mu">Elige qué quieres aprender. La guía te lleva por la pantalla real y te marca dónde tocar; no guarda nada.</div>
- <div class="col" style="gap:8px">${Object.entries(GUIAS).map(([k,g])=>`<a class="item" onclick="tourStart('${k}')"><span class="av s inf">${ico(g.i,22)}</span><div class="f1"><b>${g.t}</b><div class="mu">${g.d}</div></div></a>`).join('')}</div>
+ <div class="col" style="gap:8px">${guiasVisibles().map(([k,g])=>`<a class="item" onclick="tourStart('${k}')"><span class="av s inf">${ico(g.i,22)}</span><div class="f1"><b>${g.t}</b><div class="mu">${g.d}</div></div></a>`).join('')}</div>
  <h3 style="margin-top:8px">Novedades</h3><div class="col" style="gap:8px">${novLista(NOVEDADES.filter(x=>!x.a||isAdmin())).map(novTarjeta).join('')}</div>`;
 const novLista=l=>l.slice().sort((a,b)=>b.n-a.n);
-const novTarjeta=x=>`<div class="card col"><div class="row sp"><b>${esc(x.t)}</b><span class="mu">v${x.v}</span></div><div class="mu" style="color:var(--tx)">${esc(x.d)}</div>${x.g?`<button class="btn sec sm" onclick="tourStart('${x.g}')">Mostrarme cómo</button>`:''}</div>`;
+const novTarjeta=x=>`<div class="card col"><div class="row sp"><b>${esc(x.t)}</b><span class="mu">v${x.v}</span></div><div class="mu" style="color:var(--tx)">${esc(x.d)}</div>${x.g&&GUIAS[x.g]&&(!GUIAS[x.g].ok||GUIAS[x.g].ok())?`<button class="btn sec sm" onclick="tourStart('${x.g}')">Mostrarme cómo</button>`:''}</div>`;
 function novAbrir(forzar){const vis=Number(LS.dmNov||0),l=novLista(NOVEDADES.filter(x=>(!x.a||isAdmin())&&(forzar||x.n>vis)));if(!l.length)return;
  closeSheet();const d=document.createElement('div');d.className='sheet-bg';d.style.cssText='position:fixed;inset:0;background:rgba(20,6,12,.55);z-index:25;display:flex;align-items:flex-end;justify-content:center';
  d.innerHTML=`<div style="background:var(--bg2);width:100%;max-width:520px;max-height:86vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 16px 24px" class="col"><h2>Novedades</h2><div class="mu">Esto cambió en la app desde la última vez que entraste.</div>${l.slice(0,6).map(novTarjeta).join('')}<button class="btn" id="nvok">Entendido</button></div>`;
