@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:10.5,v:'2.42',t:'Pedidos sin responder no se olvidan',d:'Si un cliente hizo un pedido y nadie lo ha respondido, al abrir la app (o al tocar el aviso) sale el cartel con alarma. Si lo silencias, vuelve a sonar a los 10 minutos hasta que lo atiendan.'},
  {n:9.5,v:'2.38',t:'Pedidos con prioridad',d:'Solo los pedidos suenan fuerte, vibran largo y se quedan en pantalla. Lo demás (ventas, cobros, cambios de Belén) llega como un aviso normal, suave y corto.'},
  {n:9,v:'2.37',t:'Los pedidos ya no se pasan por alto',d:'Cuando llega un pedido, el aviso vibra fuerte y se queda en la pantalla hasta que lo toques. Con la app abierta suena una alarma y sale un cartel grande. Pruébalo en Menú → Avisos → Probar alarma.'},
  {n:8.1,v:'2.36',t:'Transferencias solo a Caja chica o Caja grande',d:'Al vender o cobrar por transferencia solo puedes elegir Caja chica o Caja grande. El vuelto por transferencia puede salir de Caja chica, Caja grande o Ahorros.'},
