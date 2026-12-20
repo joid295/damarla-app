@@ -81,10 +81,11 @@ function respPill(x,hoy){const e=x.resp_estado;if(!e)return'';const cls=e==='Con
  return `<span class="pill ${cls}">${esc(t)}</span>`}
 function fechaLarga(iso){const[a,b,c]=String(iso).slice(0,10).split('-').map(Number);const d=new Date(a,b-1,c,12);
  return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+c+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][b-1]}
-function msgPedidoWA(t,x,v){const q=[x.c475?x.c475+' botellas de 475 ml':'',x.c1000?x.c1000+' botellas de 1000 ml':''].filter(Boolean).join(' y '),m=String(v.mensaje||'').trim();
- if(t==='confirmar')return `Hola, le confirmamos su pedido de ${q}. Se lo entregamos${v.dia?' el '+fechaLarga(v.dia):''}${v.hora?' a las '+v.hora:''}. ¡Gracias por pedirnos! — Damarla`;
- if(t==='rechazar')return `Hola, sobre su pedido de ${q}: no podremos entregarlo como lo pidió.${m?' '+m:''} Escríbanos y lo coordinamos. — Damarla`;
- return `Hola, sobre su pedido de ${q}: ${m} — Damarla`}
+function saludoHora(){const h=+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'America/Guayaquil'});return h<12?'Buen día':h<19?'Buenas tardes':'Buenas noches'}
+function msgPedidoWA(t,x,v){const q=[x.c475?x.c475+' botellas de 475 ml':'',x.c1000?x.c1000+' botellas de 1000 ml':''].filter(Boolean).join(' y '),m=String(v.mensaje||'').trim(),s=saludoHora();
+ if(t==='confirmar')return `${s}, recibimos su pedido de ${q} y le confirmamos que se lo entregaremos${v.dia?' el '+fechaLarga(v.dia):''}${v.hora?' a las '+v.hora:''}. ¡Gracias por pedirnos! — Damarla 🌺✨`;
+ if(t==='rechazar')return `${s}, sobre su pedido de ${q}: no podremos entregarlo como lo pidió.${m?' '+m:''} Escríbanos y lo coordinamos. — Damarla`;
+ return `${s}, sobre su pedido de ${q}: ${m} — Damarla 🌺✨`}
 function responderPedido(id){const x=PEDI[id];if(!x)return toast('Abre Pedidos otra vez para responder.','err');
  const cli=x.cliente,tel=x.telefono||'',hoy=hoyISO(),dia0=x.fecha&&x.fecha>=hoy?x.fecha:hoy,hayWA=!!wa(tel,'');
  sheet('Responder a '+cli,fld('tipo','Respuesta',{t:'sel',opts:[['confirmar','Aprobar: dar día y hora'],['rechazar','Rechazar el pedido'],['mensaje','Solo un mensaje']]})
