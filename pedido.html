@@ -109,7 +109,7 @@ input:focus,textarea:focus{border-color:var(--hib);box-shadow:0 0 0 4px rgba(200
 <h1 id="h1">Haz tu pedido</h1><p id="hp">En menos de un minuto. Tu té llega el día que elijas.</p></header>
 <main id="app"></main>
 <div class="bar" id="bar" hidden><div><div class="sum" id="sum"></div><button class="btn" id="go" onclick="enviar()">Hacer mi pedido</button></div></div>
-<script src="mant.js?v=56" data-aud="cliente"></script>
+<script src="mant.js?v=57" data-aud="cliente"></script>
 <script>
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/pedido';
 const DEMO=new URLSearchParams(location.search).has('demo');
@@ -127,11 +127,14 @@ const ini=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join
 
 /* ---------- bienvenida: una frase distinta cada vez ---------- */
 (function(){const F=[
-['Todo lo puedo en Cristo que me fortalece.','Filipenses 4:13'],['Jehová es mi pastor; nada me faltará.','Salmo 23:1'],['Encomienda a Jehová tu camino, y confía en él.','Salmo 37:5'],['Confía en Jehová de todo tu corazón.','Proverbios 3:5'],
-['Esfuérzate y sé valiente.','Josué 1:9'],['Todo lo hizo hermoso en su tiempo.','Eclesiastés 3:11'],['Los que sembraron con lágrimas, con regocijo segarán.','Salmo 126:5'],['La bendición de Jehová es la que enriquece.','Proverbios 10:22'],
-['El corazón alegre constituye buen remedio.','Proverbios 17:22'],['Alegraos en el Señor siempre.','Filipenses 4:4'],
+['Todo lo puedo en Cristo que me fortalece.','Filipenses 4:13'],['Esfuérzate y sé valiente.','Josué 1:9'],['Todo lo hizo hermoso en su tiempo.','Eclesiastés 3:11'],
 ['Cada día es una buena oportunidad para empezar algo bonito.',''],['Lo bueno se prepara con paciencia, como un buen té.',''],['Un día a la vez, una taza a la vez.',''],['Tu esfuerzo de hoy es la cosecha de mañana.',''],
-['Pequeños pasos, grandes resultados.',''],['Sonríe: hoy también va a salir bien.',''],['Que tu día sea tan lindo como una flor de Jamaica.',''],['La constancia convierte lo pequeño en grande.',''],['Hazlo con cariño y se nota en todo.',''],['Hoy es un buen día para cuidarte un poquito.','']];
+['Pequeños pasos, grandes resultados.',''],['Sonríe: hoy también va a salir bien.',''],['Que tu día sea tan lindo como una flor de Jamaica.',''],['La constancia convierte lo pequeño en grande.',''],['Hazlo con cariño y se nota en todo.',''],
+['Hoy es un buen día para cuidarte un poquito.',''],['No tienes que hacerlo perfecto, solo empezar.',''],['Lo que siembras con ganas, florece.',''],['Respira hondo: lo estás haciendo mejor de lo que crees.',''],
+['Las cosas bonitas toman su tiempo.',''],['Cree en lo que haces y hazlo con ganas.',''],['Tu mejor energía de hoy se nota en todo lo que tocas.',''],['Un buen día empieza con una buena taza.',''],
+['Después de la lluvia, todo florece.',''],['Tómate un respiro: mereces una pausa bonita.',''],['Cada intento te acerca a lo que quieres lograr.',''],['Haz hoy algo que tu yo de mañana te agradezca.',''],
+['La vida sabe mejor con un poquito de dulzura.',''],['Hoy puede ser el mejor día de tu semana.',''],['Lo importante no es ir rápido, es no parar.',''],['Rodéate de gente buena y de tés buenos.',''],
+['Agradece lo pequeño: ahí vive lo grande.',''],['Eres capaz de más de lo que imaginas.','']];
 let u=-1;try{u=+localStorage.getItem('dm_fr')}catch(e){}let i;do{i=Math.floor(Math.random()*F.length)}while(i===u&&F.length>1);try{localStorage.setItem('dm_fr',i)}catch(e){}
 const sp=document.getElementById('splash');if(!sp)return;document.getElementById('spf').textContent='“'+F[i][0].replace(/\.$/,'')+'.”';document.getElementById('spr').textContent=F[i][1];
 if(!F[i][1])document.getElementById('spf').textContent=F[i][0];
