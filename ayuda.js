@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:11.5,v:'2.47',t:'Vuelto también al vender',d:'Si el cliente paga en efectivo con más billete del que costaba, en Vender escribes cuánto te dio y eliges si das el vuelto en efectivo o por transferencia (y de qué cuenta sale), igual que en Cobrar. Una venta con vuelto no se edita: si te equivocas, se anula y se vuelve a registrar.'},
  {n:11,v:'2.46',t:'Pedidos vencidos ya no traban al cliente',d:'Si un pedido ya pasó de fecha y no se entregó, el cliente puede hacer uno nuevo desde su página (el viejo se cancela solo). En Pedidos, ese pedido sale marcado como vencido para que lo canceles o reprogrames.',a:1},
  {n:10.5,v:'2.42',t:'Pedidos sin responder no se olvidan',d:'Si un cliente hizo un pedido y nadie lo ha respondido, al abrir la app (o al tocar el aviso) sale el cartel con alarma. Si lo silencias, vuelve a sonar a los 10 minutos hasta que lo atiendan.'},
  {n:9.5,v:'2.38',t:'Pedidos con prioridad',d:'Solo los pedidos suenan fuerte, vibran largo y se quedan en pantalla. Lo demás (ventas, cobros, cambios de Belén) llega como un aviso normal, suave y corto.'},
@@ -22,6 +23,7 @@ const GUIAS={
   {s:'#vq',x:'Escribe el nombre y toca al cliente. Si es nuevo, créalo antes en Clientes.'},
   {x:'Después pones cuántas botellas de 475 y de 1000 ml le vendes. El precio sale solo de su ficha.'},
   {x:'Eliges si pagó todo, una parte o nada, y si fue en efectivo o transferencia. Lo que falte queda como deuda.'},
+  {x:'Si te dieron más billete del que costaba (por ejemplo $20 por $13), escribe cuánto te dio en “El cliente te dio” y elige cómo das el vuelto: en efectivo o por transferencia.'},
   {x:'Al final tocas “Registrar venta”. Si te equivocas, en 30 minutos puedes deshacerla desde Hoy.'}]},
  cobrar:{ok:()=>can('cobrar'),t:'Cobrar',i:'card',d:'Cómo cobrar una deuda, con vuelto',p:[
   {r:'cobrar',x:'Cobrar sirve para registrar lo que un cliente te paga de lo que debe.'},
