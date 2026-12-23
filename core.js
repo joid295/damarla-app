@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.50';
+const VERSION='2.51';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,12 +45,12 @@ const petal='<svg class="petal" width="260" height="260" viewBox="-100 -100 200 
 async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
- if(d&&d.ok===false&&/CONTEO_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
- if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^CONTEO_PENDIENTE:\s*/,''));return d}
+ if(d&&d.ok===false&&/(CONTEO|CIERRE)_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
+ if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE)_PENDIENTE:\s*/,''));return d}
 const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
 async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
- for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
+ for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa|cierra tu día/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
  S.cola=resto;guardarCola();if(ok)toast(ok+' registro(s) pendiente(s) enviados');}
 async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){S.cola.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -64,7 +64,7 @@ function hecho(titulo,filas,id,nota){
  document.body.append(d);const close=()=>d.remove();$('#hok').onclick=close;const u=$('#hun');if(u)u.onclick=()=>{close();anular(id,true)};d.onclick=e=>{if(e.target===d)close()}}
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
-function salir(silent){S.cnt=null;try{cntGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+function salir(silent){S.cnt=null;S.cierre=null;try{cntGate();cierreGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
 
 /* ---- navegación ---- */
 const R={};
@@ -132,8 +132,8 @@ async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=
 let CNTT=0,CNTI=null;
 const cntDia=x=>x?new Date(x+'T12:00').toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'}):'';
 const cntPide=()=>S.token&&S.user&&S.user.rol!=='Productor';
-async function cntRefrescar(f){if(!cntPide())return;if(!f&&Date.now()-CNTT<60000){cntGate();return}CNTT=Date.now();
- try{const d=await llamar('conteo_estado');S.cnt=d;cntGate()}catch(e){}}
+async function cntRefrescar(f){if(!cntPide())return;if(!f&&Date.now()-CNTT<60000){cntGate();cierreGate();return}CNTT=Date.now();
+ try{const d=await llamar('conteo_estado');S.cnt=d;S.cierre=d.cierre||null;cntGate();cierreGate()}catch(e){}}
 function cntMasTarde(){try{sessionStorage.cntMas=String(Date.now())}catch(_){}cntGate()}
 function cntReabrir(){try{sessionStorage.removeItem('cntMas')}catch(_){}cntGate()}
 function cntGate(){const c=S.cnt,old=document.getElementById('cntov');let mas=0;try{mas=Number(sessionStorage.cntMas||0)}catch(_){}
@@ -166,8 +166,40 @@ function cntBanner(c){if(!c||!cntPide())return '';const adm=S.user.rol==='Admin'
  else if(adm&&c.estado==='ventana')h+=`<div class="alert" style="margin-top:12px">${ico('check')}<div>Ya pueden contar. El conteo obligatorio es el <b>${esc(cntDia(c.vence))}</b>.</div></div>`;
  else if(adm&&c.estado==='ok'&&c.vence)h+=`<div class="mu" style="margin-top:12px;font-size:13px">Próximo conteo: <b>${esc(cntDia(c.vence))}</b> · producción prevista ${esc(cntDia(c.produccion_prevista))}${c.motivo&&/Adelantado/.test(c.motivo)?' ('+esc(c.motivo.replace(/^Adelantado:\s*/,'adelantado: '))+')':''}</div>`;
  return h}
+function hoyAvisos(d){if(!cntPide())return '';const adm=S.user.rol==='Admin',ci=d.cierre||{},ca=d.carga||{},h=new Date().getHours();let x='';
+ if(ca.sin_carga_lote)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('truck')}<div><b>Se registró la producción pero no hay ninguna carga al carro.</b> Si ya salió producto, anota la carga en Cargar.${adm?` <a href="#/hoy" onclick="sinCarga();return false" style="color:#fff;font-weight:800;text-decoration:underline">No hubo carga</a>`:''}</div></div>`;
+ (ca.negativos||[]).forEach(n=>{x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>El carro de ${esc(n.vendedor)} vendió más de lo que se cargó.</b> Faltan ${fq(Math.max(0,-n.c475),Math.max(0,-n.c1000))} por anotar como carga. Anótalo en Cargar.</div></div>`});
+ if(ci.pendiente)x+=`<div class="cntb" style="margin-top:12px">${ico('warn')}<div><b>Falta cerrar tu día del ${esc(cntDia(ci.pendiente))}.</b> Hasta cerrarlo no se vende ni se carga. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="color:#fff;font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
+ else if(ci.hoy_sin_cerrar&&h>=17)x+=`<div class="alert" style="margin-top:12px">${ico('truck')}<div><b>Ya casi termina el día.</b> Cierra el carro y el efectivo antes de irte. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
+ if(adm&&(ci.otros||[]).length)x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>Días sin cerrar:</b> ${(ci.otros||[]).map(o=>esc(o.vendedor)+' ('+esc(cntDia(o.fecha))+')').join(' · ')}. No podrán vender ni cargar hasta hacerlo.</div></div>`;
+ return x}
+async function sinCarga(){try{await llamar('sin_carga');toast('Anotado: no hubo carga');render()}catch(e){toast(e.message,'err')}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cntRefrescar()});
 setInterval(()=>cntRefrescar(1),300000);
+
+
+/* ---------- CIERRE DEL DÍA: carro y efectivo, obligatorio ---------- */
+function cierreCampos(o){o=o||{};const adm=S.user.rol==='Admin',otro=o.vendedor&&o.vendedor!==S.user.nombre;
+ return `<div class="cntf"><b>Lo que quedó en el carro${o.vendedor?' de '+esc(o.vendedor):''}</b><div class="row" style="gap:8px"><input id="ci_a" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="ci_b" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div>
+ <label style="font-size:13px;font-weight:700">¿A dónde vuelven? <span class="mu" style="font-weight:500">(si no quedó nada, da igual)</span></label><select id="ci_d"><option value="Casa">A Casa</option><option value="Planta">A Planta</option></select></div>
+ ${otro?'':`<div class="cntf"><b>Efectivo que tienes en la mano</b><input id="ci_c" inputmode="decimal" autocomplete="off" placeholder="$ (0 si no tienes)"></div>`}
+ <input id="ci_n" placeholder="Notas (opcional)">`}
+async function cierreEnviar(vend){const a=($('#ci_a')||{}).value||'',b=($('#ci_b')||{}).value||'',c=$('#ci_c')?$('#ci_c').value:undefined;
+ if(a.trim()===''||b.trim()===''||isNaN(a)||isNaN(b))return toast('Escribe cuántas botellas quedaron en el carro de cada una (0 si no hay).','err');
+ if($('#ci_c')&&(String(c).trim()===''||isNaN(String(c).replace(',','.'))))return toast('Escribe cuánto efectivo tienes en la mano (0 si no tienes).','err');
+ try{const r=await llamar('cerrar_dia',{vendedor:vend||undefined,c475:Math.round(Number(a)),c1000:Math.round(Number(b)),devolver_a:($('#ci_d')||{}).value,contado:c===undefined?undefined:String(c).replace(',','.'),notas:($('#ci_n')||{}).value||''});
+  const cm=r.camioneta||{},dv=r.devuelto||{},cj=r.caja;const partes=[];
+  partes.push(cm.cuadra?'El carro cuadra':'Hay diferencia en el carro: faltan o sobran '+fq(Math.abs(cm.d475||0),Math.abs(cm.d1000||0)));
+  if(dv.ruta)partes.push('Volvieron a '+dv.a+': '+fq(dv.c475,dv.c1000));
+  if(cj)partes.push(cj.cuadra?'El efectivo cuadra':'Diferencia de efectivo: '+money(Math.abs(cj.dif)));
+  const o=document.getElementById('cieov');if(o)o.remove();closeSheet();S.cierre=Object.assign(S.cierre||{},{pendiente:null,hoy_sin_cerrar:false});
+  hecho('Día cerrado',partes.map(x=>['',x]),(r.camioneta||{}).id);cierreGate();render()}catch(e){toast(e.message,'err')}}
+function cierreGate(){const c=S.cierre,old=document.getElementById('cieov');const mostrar=cntPide()&&c&&c.pendiente&&!document.getElementById('cntov');
+ if(!mostrar){if(old)old.remove();return}
+ const f=cntDia(c.pendiente);if(old&&old.dataset.k===c.pendiente)return;if(old)old.remove();
+ const e=document.createElement('div');e.id='cieov';e.dataset.k=c.pendiente;e.className='blq';e.setAttribute('role','alertdialog');
+ e.innerHTML=`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta cerrar tu día</h1><p>No se puede vender ni cargar hasta que lo cierres. Quedó pendiente el ${esc(f)}.</p><p class="sm">Cuenta lo que hay, sin mirar el sistema. Toma un par de minutos.</p>${cierreCampos()}<button class="btn" onclick="cierreEnviar()">Cerrar el día</button><button class="btn sec" onclick="salir()">Salir</button></div>`;
+ document.body.append(e);try{sonar()}catch(_){}try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(_){}}
 
 /* ---------- ALARMA DE PEDIDOS (dentro de la app) ---------- */
 let AC=null,ALM=null;
