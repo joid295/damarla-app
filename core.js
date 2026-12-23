@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.52';
+const VERSION='2.53';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -170,8 +170,9 @@ function hoyAvisos(d){if(!cntPide())return '';const adm=S.user.rol==='Admin',ci=
  if(ca.sin_carga_lote)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('truck')}<div><b>Se registró la producción pero no hay ninguna carga al carro.</b> Si ya salió producto, anota la carga en Cargar.${adm?` <a href="#/hoy" onclick="sinCarga();return false" style="color:#fff;font-weight:800;text-decoration:underline">No hubo carga</a>`:''}</div></div>`;
  (ca.negativos||[]).forEach(n=>{x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>El carro de ${esc(n.vendedor)} vendió más de lo que se cargó.</b> Faltan ${fq(Math.max(0,-n.c475),Math.max(0,-n.c1000))} por anotar como carga. Anótalo en Cargar.</div></div>`});
  if(ci.pendiente)x+=`<div class="cntb" style="margin-top:12px">${ico('warn')}<div><b>Falta cerrar tu día del ${esc(cntDia(ci.pendiente))}.</b> Hasta cerrarlo no se vende ni se carga. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="color:#fff;font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
+ else if(Number(ci.efectivo_por_entregar||0)>0.005&&h>=17)x+=`<div class="alert" style="margin-top:12px">${ico('cash')}<div><b>Tienes ${money(ci.efectivo_por_entregar)} por entregar.</b> Entrégalo hoy: si queda para mañana, no podrás vender ni cargar. <a href="#/hoy" onclick="entrega();return false" style="font-weight:800;text-decoration:underline">Entregar efectivo</a></div></div>`;
  else if(ci.hoy_sin_cerrar&&h>=17)x+=`<div class="alert" style="margin-top:12px">${ico('truck')}<div><b>Ya casi termina el día.</b> Cierra el carro y el efectivo antes de irte. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
- if(adm&&(ci.otros||[]).length)x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>Días sin cerrar:</b> ${(ci.otros||[]).map(o=>esc(o.vendedor)+' ('+esc(cntDia(o.fecha))+')').join(' · ')}. No podrán vender ni cargar hasta hacerlo.</div></div>`;
+ if(adm&&(ci.otros||[]).length)x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>Cierres pendientes:</b> ${(ci.otros||[]).map(o=>esc(o.vendedor)+' ('+[o.fecha?'día '+esc(cntDia(o.fecha)):'',Number(o.efectivo)>0?money(o.efectivo)+' sin entregar':''].filter(Boolean).join(', ')+')').join(' · ')}. No podrán vender ni cargar hasta hacerlo.</div></div>`;
  return x}
 async function sinCarga(){try{await llamar('sin_carga');toast('Anotado: no hubo carga');render()}catch(e){toast(e.message,'err')}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cntRefrescar()});
@@ -192,13 +193,18 @@ async function cierreEnviar(vend){const a=($('#ci_a')||{}).value||'',b=($('#ci_b
   partes.push(cm.cuadra?'El carro cuadra':'Hay diferencia en el carro: faltan o sobran '+fq(Math.abs(cm.d475||0),Math.abs(cm.d1000||0)));
   if(dv.ruta)partes.push('Volvieron a '+dv.a+': '+fq(dv.c475,dv.c1000));
   if(cj)partes.push(cj.cuadra?'El efectivo cuadra':'Diferencia de efectivo: '+money(Math.abs(cj.dif)));
+  if(cj&&Number(c)>0)partes.push('Entrega hoy el efectivo (Acciones, Entregar efectivo): mañana no se vende ni se carga si queda de días anteriores');
   const o=document.getElementById('cieov');if(o)o.remove();closeSheet();S.cierre=Object.assign(S.cierre||{},{pendiente:null,hoy_sin_cerrar:false});
   hecho('Día cerrado',partes.map(x=>['',x]),(r.camioneta||{}).id);cierreGate();render()}catch(e){toast(e.message,'err')}}
-function cierreGate(){const c=S.cierre,old=document.getElementById('cieov');const mostrar=cntPide()&&c&&c.pendiente&&!document.getElementById('cntov');
+async function efectivoEntregar(){const m=Number(String(($('#ce_m')||{}).value||'').replace(',','.'));if(!(m>0))return toast('Escribe cuánto efectivo entregas.','err');
+ try{const r=await llamar('entregar_efectivo',{monto:m,notas:($('#ce_n')||{}).value||''});toast('Entregado. Falta que la otra persona lo confirme.');await cntRefrescar(1);render()}catch(e){toast(e.message,'err')}}
+function cierreGate(){const c=S.cierre,old=document.getElementById('cieov');const ea=c?Number(c.efectivo_atrasado||0):0,mostrar=cntPide()&&c&&(c.pendiente||ea>0.005)&&!document.getElementById('cntov');
  if(!mostrar){if(old)old.remove();return}
- const f=cntDia(c.pendiente);if(old&&old.dataset.k===c.pendiente)return;if(old)old.remove();
- const e=document.createElement('div');e.id='cieov';e.dataset.k=c.pendiente;e.className='blq';e.setAttribute('role','alertdialog');
- e.innerHTML=`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta cerrar tu día</h1><p>No se puede vender ni cargar hasta que lo cierres. Quedó pendiente el ${esc(f)}.</p><p class="sm">Cuenta lo que hay, sin mirar el sistema. Toma un par de minutos.</p>${cierreCampos()}<button class="btn" onclick="cierreEnviar()">Cerrar el día</button><button class="btn sec" onclick="salir()">Salir</button></div>`;
+ const k=(c.pendiente||'')+'|'+ea.toFixed(2);if(old&&old.dataset.k===k)return;if(old)old.remove();
+ const e=document.createElement('div');e.id='cieov';e.dataset.k=k;e.className='blq';e.setAttribute('role','alertdialog');
+ e.innerHTML=c.pendiente
+  ?`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta cerrar tu día</h1><p>No se puede vender ni cargar hasta que lo cierres. Quedó pendiente el ${esc(cntDia(c.pendiente))}.</p><p class="sm">Cuenta lo que hay, sin mirar el sistema. Toma un par de minutos.</p>${cierreCampos()}<button class="btn" onclick="cierreEnviar()">Cerrar el día</button><button class="btn sec" onclick="salir()">Salir</button></div>`
+  :`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta entregar tu efectivo</h1><p>Tienes ${money(ea)} de días anteriores sin entregar. No se puede vender ni cargar hasta entregarlo.</p><p class="sm">Lo que cobras hoy se entrega hoy. Entrega el dinero a la otra persona administradora y anótalo aquí.</p><div class="cntf"><b>Monto que entregas</b><input id="ce_m" inputmode="decimal" autocomplete="off" value="${ea.toFixed(2)}"></div><input id="ce_n" placeholder="Notas (opcional)"><button class="btn" onclick="efectivoEntregar()">Entregar efectivo</button><button class="btn sec" onclick="salir()">Salir</button></div>`;
  document.body.append(e);try{sonar()}catch(_){}try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(_){}}
 
 /* ---------- ALARMA DE PEDIDOS (dentro de la app) ---------- */
