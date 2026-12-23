@@ -12,12 +12,12 @@ async function cambiarPin(){const d=await post({accion:'cambiar_pin',token:S.tok
  if(!d.ok)return toast(d.error||'No se pudo cambiar','err');S.user.cambiar=false;LS.dmUser=JSON.stringify(S.user);toast('PIN cambiado');go('hoy')}
 
 /* ---------- HOY ---------- */
-R.hoy=async()=>{const d=await llamar('inicio');S.band=d.bandeja||0;const h=new Date().getHours(),sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+R.hoy=async()=>{const d=await llamar('inicio');S.band=d.bandeja||0;if(d.conteo){S.cnt=Object.assign({ok:true},d.conteo);CNTT=Date.now();setTimeout(cntGate,0)}const h=new Date().getHours(),sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
  const sem=d.semana||[],mp={};sem.forEach(x=>mp[x.d]=x.mio);const hy=hoyISO(),ay=mp[new Date(Date.parse(hy+'T12:00')-864e5).toISOString().slice(0,10)]||0,dif=d.hoy.mio-ay;
  const t0=new Date(hy+'T12:00'),lun=new Date(t0-((t0.getDay()+6)%7)*864e5),sw=[...Array(7)].map((_,i)=>{const dd=new Date(+lun+i*864e5).toISOString().slice(0,10);return{d:dd,m:mp[dd]||0,fut:dd>hy,hoy:dd===hy}}),mx=Math.max(1,...sw.map(x=>x.m));
  const bars=sw.map((x,i)=>`<div class="${x.hoy?'hoy':''}" style="${x.fut?'opacity:.4':''}"><i style="height:${Math.max(6,x.m/mx*52)}px"></i>${'LMXJVSD'[i]}</div>`).join('');
  const c=d.camioneta||{},p0=(d.paradas||[])[0];
- return `<div class="row"><a href="#/mas" class="av" aria-label="Menú">${ini(d.usuario.nombre)}</a><div class="f1"><div class="mu">${sal}</div><h2>${esc(d.usuario.nombre)}</h2></div>${S.cola.length?`<span class="pill war">${S.cola.length} sin enviar</span>`:'<span class="pill ok">● Todo enviado</span>'}${ayudaBtn()}</div>
+ return `<div class="row"><a href="#/mas" class="av" aria-label="Menú">${ini(d.usuario.nombre)}</a><div class="f1"><div class="mu">${sal}</div><h2>${esc(d.usuario.nombre)}</h2></div>${S.cola.length?`<span class="pill war">${S.cola.length} sin enviar</span>`:'<span class="pill ok">● Todo enviado</span>'}${ayudaBtn()}</div>${cntBanner(S.cnt)}
  <div class="hero">${petal}<div style="position:relative"><div class="k" style="color:#fff;opacity:.8">Cobrado hoy</div><div class="big">$${Math.floor(d.hoy.mio)}<span style="font-size:26px;opacity:.7">.${(d.hoy.mio%1).toFixed(2).slice(2)}</span></div>
  ${(d.hoy.mio||ay)?`<div style="display:inline-block;margin-top:6px;font-size:12.5px;font-weight:700;color:#FFD98E;background:rgba(240,178,74,.16);padding:5px 10px;border-radius:12px">${dif>=0?'▲':'▼'} ${money(Math.abs(dif))} ${dif>=0?'más':'menos'} que ayer</div>`:`<div style="margin-top:6px;font-size:12.5px;opacity:.8">Aún no hay cobros hoy</div>`}
  ${isAdmin()?`<div style="font-size:12.5px;opacity:.8;margin-top:8px">Equipo hoy · ${money(d.hoy.equipo)}</div>`:''}<div class="bars">${bars}</div></div></div>

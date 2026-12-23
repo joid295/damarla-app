@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.48';
+const VERSION='2.49';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,11 +45,12 @@ const petal='<svg class="petal" width="260" height="260" viewBox="-100 -100 200 
 async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
- if(!d||d.ok===false)throw new Error((d&&d.error)||'Error del servidor');return d}
+ if(d&&d.ok===false&&/CONTEO_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
+ if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^CONTEO_PENDIENTE:\s*/,''));return d}
 const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
 async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
- for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
+ for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
  S.cola=resto;guardarCola();if(ok)toast(ok+' registro(s) pendiente(s) enviados');}
 async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){S.cola.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -63,7 +64,7 @@ function hecho(titulo,filas,id,nota){
  document.body.append(d);const close=()=>d.remove();$('#hok').onclick=close;const u=$('#hun');if(u)u.onclick=()=>{close();anular(id,true)};d.onclick=e=>{if(e.target===d)close()}}
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
-function salir(silent){S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+function salir(silent){S.cnt=null;try{cntGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
 
 /* ---- navegación ---- */
 const R={};
@@ -82,7 +83,8 @@ async function render(){const app=$('#app');let r=curRoute();
  const f=R[r]||R.hoy;app.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
  try{const html=await f(S.params||{});if(curRoute()!==r)return;app.innerHTML=html;window.scrollTo(0,0);if(R[r+'_after'])R[r+'_after']()}
  catch(e){app.innerHTML=`<div class="card"><b>No se pudo cargar</b><p class="mu">${esc(e.message)}</p><button class="btn" onclick="render()">Reintentar</button></div>`}
- const n=$('#nav');n.innerHTML=S.token&&r!=='login'&&r!=='pin'?nav(['hoy','vender','cobrar','bandeja','stock'].includes(r)?r:''):''}
+ const n=$('#nav');n.innerHTML=S.token&&r!=='login'&&r!=='pin'?nav(['hoy','vender','cobrar','bandeja','stock'].includes(r)?r:''):'';
+ if(S.token&&r!=='login'&&r!=='pin')cntRefrescar()}
 /* ---- ventana emergente de formularios ---- */
 function closeSheet(){document.querySelectorAll('.sheet-bg').forEach(x=>x.remove())}
 function sheet(title,body,onOk,okText='Guardar'){closeSheet();const d=document.createElement('div');d.className='sheet-bg';
@@ -124,6 +126,48 @@ async function avisosActivar(){try{if(!avisosOk())throw new Error('Este navegado
  await llamar('guardar_push',{...JSON.parse(JSON.stringify(s)),dispositivo:navigator.userAgent.slice(0,100)});toast('Avisos activados en este teléfono');render()}catch(e){toast(e.message,'err')}}
 async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await llamar('quitar_push',{endpoint:s.endpoint});await s.unsubscribe()}toast('Avisos desactivados');render()}catch(e){toast(e.message,'err')}}
 
+
+
+/* ---------- CONTEO SEMANAL: aviso fuerte y bloqueo ---------- */
+let CNTT=0,CNTI=null;
+const cntDia=x=>x?new Date(x+'T12:00').toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'}):'';
+const cntPide=()=>S.token&&S.user&&S.user.rol!=='Productor';
+async function cntRefrescar(f){if(!cntPide())return;if(!f&&Date.now()-CNTT<60000){cntGate();return}CNTT=Date.now();
+ try{const d=await llamar('conteo_estado');S.cnt=d;cntGate()}catch(e){}}
+function cntMasTarde(){try{sessionStorage.cntMas=String(Date.now())}catch(_){}cntGate()}
+function cntReabrir(){try{sessionStorage.removeItem('cntMas')}catch(_){}cntGate()}
+function cntGate(){const c=S.cnt,old=document.getElementById('cntov');let mas=0;try{mas=Number(sessionStorage.cntMas||0)}catch(_){}
+ const blq=!!c&&c.estado==='bloqueo',avi=!!c&&c.estado==='aviso'&&Date.now()-mas>30*60000;
+ const mostrar=cntPide()&&c&&!c.yo_hecho&&(blq||avi);
+ if(!mostrar){if(old)old.remove();clearInterval(CNTI);CNTI=null;return}
+ const adm=S.user.rol==='Admin',llave=c.estado+'|'+(c.me_faltan||[]).join(',')+'|'+(c.faltan||[]).join(',');
+ if(old&&old.dataset.k===llave)return;
+ if(old)old.remove();clearInterval(CNTI);
+ const falta=(c.faltan||[]).join(' y ');
+ const cuerpo=adm?(c.me_faltan||[]).map(u=>`<div class="cntf"><b>${u}</b><div class="row" style="gap:8px"><input id="cn_${u}_a" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="cn_${u}_b" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div><button class="btn" onclick="cntEnviar('${u}')">Enviar conteo de ${u}</button></div>`).join(''):`<p>Falta que cuente${(c.faltan||[]).length>1?'n':''}: <b>${esc(falta)}</b>.</p><button class="btn" onclick="cntRefrescar(1)">Revisar de nuevo</button>`;
+ const e=document.createElement('div');e.id='cntov';e.dataset.k=llave;e.className=blq?'blq':'avi';e.setAttribute('role','alertdialog');
+ e.innerHTML=`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>${blq?'Conteo pendiente: todo bloqueado':'Hoy toca contar'}</h1>
+ <p>${blq?(adm?'No se puede vender ni cargar el carro hasta que cuentes Planta y Casa.':'No se puede vender ni cargar el carro hasta que los administradores cuenten Planta y Casa.'):'Cuenten Planta y Casa antes de las 2:00 p. m. A esa hora se bloquean las ventas y la carga del carro.'}</p>
+ ${adm?'<p class="sm">Cuenta lo que hay físicamente, sin mirar el sistema. Cada administrador cuenta por separado. Escribe 0 si no hay.</p>':''}
+ ${cuerpo}
+ ${avi?'<button class="btn sec" onclick="cntMasTarde()">Más tarde (vuelve a sonar en 30 min)</button>':''}
+ ${blq&&!adm?'<button class="btn sec" onclick="salir()">Salir</button>':''}</div>`;
+ document.body.append(e);
+ const t=()=>{try{sonar()}catch(_){}try{navigator.vibrate&&navigator.vibrate([500,150,500,150,800])}catch(_){}};t();
+ if(avi){let n=0;CNTI=setInterval(()=>{if(++n>=30)return clearInterval(CNTI);t()},4000)}}
+async function cntEnviar(u){const a=($('#cn_'+u+'_a')||{}).value||'',b=($('#cn_'+u+'_b')||{}).value||'';
+ if(a.trim()===''||b.trim()===''||isNaN(a)||isNaN(b)||Number(a)<0||Number(b)<0)return toast('Escribe cuántas botellas contaste de cada una (0 si no hay).','err');
+ try{const r=await llamar('registrar_conteo',{ubicacion:u,quien:S.user.nombre,c475:Math.round(Number(a)),c1000:Math.round(Number(b))});
+  if(r.conteo)S.cnt=Object.assign({ok:true},r.conteo);toast('Conteo de '+u+' enviado');const o=document.getElementById('cntov');if(o)o.remove();cntGate();render()}catch(e){toast(e.message,'err')}}
+function cntBanner(c){if(!c||!cntPide())return '';const adm=S.user.rol==='Admin';let h='';
+ if(adm&&(c.difieren||[]).length)h+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>Los conteos no coinciden.</b> ${(c.difieren||[]).map(x=>esc(x.ubicacion)+': '+x.conteos.map(k=>esc(k.usuario)+' '+k.c475+' y '+k.c1000).join(' · ')).join(' — ')}. Recuenten juntos antes de ajustar.</div></div>`;
+ if((c.estado==='aviso'||c.estado==='bloqueo')&&!c.yo_hecho)h+=`<div class="cntb ${c.estado}" style="margin-top:12px">${ico('warn')}<div><b>${c.estado==='bloqueo'?'Conteo pendiente: ventas y carga bloqueadas.':'Hoy toca contar Planta y Casa.'}</b> ${adm?'Te falta contar: '+esc((c.me_faltan||[]).join(' y '))+'.':'Esperando a: '+esc((c.faltan||[]).join(' y '))+'.'}${adm?` <a href="#/hoy" onclick="cntReabrir();return false" style="color:#fff;font-weight:800;text-decoration:underline">Contar ahora</a>`:''}</div></div>`;
+ else if((c.estado==='aviso'||c.estado==='bloqueo')&&adm&&(c.faltan||[]).length)h+=`<div class="alert" style="margin-top:12px">${ico('check')}<div>Tú ya contaste. Falta: <b>${esc(c.faltan.join(' y '))}</b>. Hasta que cuente no podrá vender ni cargar el carro.</div></div>`;
+ else if(adm&&c.estado==='ventana')h+=`<div class="alert" style="margin-top:12px">${ico('check')}<div>Ya pueden contar. El conteo obligatorio es el <b>${esc(cntDia(c.vence))}</b>.</div></div>`;
+ else if(adm&&c.estado==='ok'&&c.vence)h+=`<div class="mu" style="margin-top:12px;font-size:13px">Próximo conteo: <b>${esc(cntDia(c.vence))}</b> · producción prevista ${esc(cntDia(c.produccion_prevista))}${c.motivo&&/Adelantado/.test(c.motivo)?' ('+esc(c.motivo.replace(/^Adelantado:\s*/,'adelantado: '))+')':''}</div>`;
+ return h}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cntRefrescar()});
+setInterval(()=>cntRefrescar(1),300000);
 
 /* ---------- ALARMA DE PEDIDOS (dentro de la app) ---------- */
 let AC=null,ALM=null;
