@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.51';
+const VERSION='2.52';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,11 +46,11 @@ async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
  if(d&&d.ok===false&&/(CONTEO|CIERRE)_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
- if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE)_PENDIENTE:\s*/,''));return d}
+ if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));return d}
 const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
 async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
- for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa|cierra tu día/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
+ for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa|cierra tu día|Anota primero la carga/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
  S.cola=resto;guardarCola();if(ok)toast(ok+' registro(s) pendiente(s) enviados');}
 async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){S.cola.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
