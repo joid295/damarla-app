@@ -244,7 +244,13 @@ function editarReg(id){const p=id.slice(0,3);
  if(p==='COB')return editarCobro(id);if(p==='VTA')return editarVenta(id);if(p==='RUT')return editarRuta(id);if(p==='CAJ')return editarCaja(id);if(p==='PRD')return editarProd(id);if(p==='AJU')return editarAjuste(id);if(p==='PER')return editarPerdida(id);
  if(p==='LIB')return llamar('cambios',{id}).then(i=>{const f=i.actual.row;if(!f)throw new Error('No encontré '+id);if(f.origen&&EDIT_OK.test(f.origen)){toast('Este movimiento nace de '+f.origen+'. Abro ese registro para editarlo.');return editarReg(f.origen)}corregirLibro(f)}).catch(e=>toast(e.message,'err'))}
 const MOT=fld('motivo','¿Por qué lo editas?',{t:'area',ph:'Obligatorio. Queda guardado con tu nombre.'});
-async function editarCobro(id){try{const i=await llamar('cambios',{id}),a=i.actual.row;if(!a)throw new Error('No encontré '+id);
+function corregirVuelto(id,i,a){const lv=(i.actual.libro||[]).find(l=>l.categoria==='Vuelto de cobros'),esV=id.startsWith('VTA');
+ sheet('Corregir el vuelto de '+id,`<div class="mu">${esV?'Esta venta':'Este cobro'} tuvo vuelto, por eso no se edita completo. Aquí corriges solo el vuelto: <b>lo cobrado no cambia</b>. Si lo que está mal es otra cosa, anúlalo y regístralo de nuevo.</div>`+
+  fld('vuelto','Valor del vuelto',{t:'num',v:a.vuelto})+fld('via','Cómo se dio',{t:'sel',opts:['Efectivo','Transferencia'],v:a.vuelto_via||'Efectivo'})+
+  fld('cuenta','Si fue por transferencia, sale de',{t:'sel',opts:[['','Por definir'],...CUENTAS3],v:lv?lv.cuenta:''})+MOT,
+  async v=>{const r=await llamar('corregir_vuelto',{id,vuelto:num(v.vuelto),vuelto_via:v.via,vuelto_cuenta:v.cuenta,motivo:v.motivo});
+   hecho('Vuelto corregido',[['Registro',id],['Vuelto',money(r.vuelto)],['Se dio',r.via==='Efectivo'?'En efectivo':'Por transferencia'+(r.cuenta?' desde '+r.cuenta:' (cuenta por definir)')]],null,'Queda anotado en el historial de cambios.');render()},'Guardar corrección')}
+async function editarCobro(id){try{const i=await llamar('cambios',{id}),a=i.actual.row;if(!a)throw new Error('No encontré '+id);if(Number(a.vuelto)>0)return corregirVuelto(id,i,a);
  if(/^Retención al momento de la venta/.test(a.notas||''))throw new Error('Esta retención nació de una venta. Edita la venta.');
  const lib=i.actual.libro||[],ap=i.actual.aplicado||[],lt=lib.find(l=>l.categoria==='Cobros por transferencia'),le=lib.find(l=>l.categoria==='Cobros en efectivo');
  const ctas=lt?[lt.cuenta,...CUENTAS_TR.filter(c=>c!==lt.cuenta)]:[['','Verificar luego'],'Caja chica','Caja grande'];
@@ -256,7 +262,7 @@ async function editarCobro(id){try{const i=await llamar('cambios',{id}),a=i.actu
   (ap.length?`<div class="mu">Sigue aplicado a: ${ap.map(x=>esc(x.venta)).join(', ')}</div>`:'')+MOT,
   async v=>{const r=await llamar('editar_cobro',{id,efectivo:num(v.efectivo),transferencia:num(v.transferencia),retencion:num(v.retencion),fecha:v.fecha,notas:v.notas,cuenta_efectivo:v.cuenta_efectivo,cuenta_transf:v.cuenta_transf,ventas:ap.map(x=>x.venta),motivo:v.motivo});
    hecho('Cobro editado',[['Cobro',id],['Efectivo',num(v.efectivo)>0?money(num(v.efectivo)):''],['Efectivo a',num(v.efectivo)>0?(v.cuenta_efectivo||'En mano de quien cobra'):''],['Transferencia',num(v.transferencia)>0?money(num(v.transferencia)):''],['Transferencia en',num(v.transferencia)>0?(v.cuenta_transf||'Por verificar'):''],['Retención',num(v.retencion)>0?money(num(v.retencion)):''],['Le queda debiendo',money(r.deuda)]],null,'Queda marcado como editado.');render()},'Guardar cambio')}catch(e){toast(e.message,'err')}}
-async function editarVenta(id){try{const i=await llamar('cambios',{id}),a=i.actual.row;if(!a)throw new Error('No encontré '+id);
+async function editarVenta(id){try{const i=await llamar('cambios',{id}),a=i.actual.row;if(!a)throw new Error('No encontré '+id);if(Number(a.vuelto)>0)return corregirVuelto(id,i,a);
  const lt=(i.actual.libro||[]).find(l=>l.categoria==='Ventas por transferencia'),ret0=Number(i.actual.retencion||0),gratis=!(a.precio_475>0||a.precio_1000>0),fact=a.tipo_cliente==='Con factura';
  const libre=(a.notas||'').replace(/\s*\[[^\]]*\]/g,'').trim(),cob=Number(a.cobrado_efectivo||0)+Number(a.cobrado_transferencia||0),met=a.cobrado_transferencia>0?'Transferencia':'Efectivo';
  const ctas=lt?[lt.cuenta,...CUENTAS_TR.filter(c=>c!==lt.cuenta)]:[['','Verificar luego'],'Caja chica','Caja grande'];
