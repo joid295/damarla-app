@@ -205,9 +205,18 @@ function numFactura(id){sheet('Número de factura',fld('numero','N° (001-001-00
 
 /* ---------- HISTORIAL ---------- */
 const regTabs=a=>isAdmin()||S.user.rol==='Socio'?`<div class="seg"><button class="${a==='h'?'on':''}" onclick="go('historial')">Por día</button><button class="${a==='d'?'on':''}" onclick="go('datos')">Tablas</button></div>`:'';
-let HD=null;R.historial=async()=>{HD=HD||hoyISO();const h=await llamar('historial',{desde:HD,hasta:HD});
- return `${head('Registro')}${regTabs('h')}<div class="g2"><input type="date" value="${HD}" onchange="HD=this.value;render()"><div class="card" style="padding:12px;text-align:center"><b>${h.total}</b> <span class="mu">movimientos</span></div></div>
- <div class="card">${h.items.map(x=>`<div class="line" onclick="movAcc('${esc(x.ref)}',${/ANUL/i.test(x.estado||'')},${x.editado?1:0})"><div class="f1"><b>${esc(x.tipo)} <span class="mu">${esc(x.ref)}</span></b><div class="mu">${esc(fqs(x.desc||''))}${x.destino?' · → '+esc(x.destino):''}${x.quien?' · '+esc(x.quien):''}</div></div><div style="text-align:right">${x.monto!=null?`<b class="fr">${money(x.monto)}</b>`:''}${x.editado?`<div><span class="pill inf">Editado${x.editado.veces>1?' ×'+x.editado.veces:''}</span></div>`:''}${/ANUL/i.test(x.estado||'')?'<div><span class="pill mal">Anulada</span></div>':''}</div></div>`).join('')||'<div class="empty">Sin movimientos ese día</div>'}</div>`};
+let HD=null,HF='todo';
+const HGR=[['todo','Todo',null],['ventas','Ventas',/^(VTA|ESP|BON)-/],['cobros','Cobros',/^COB-/],['cargas','Cargas',/^RUT-/],['prod','Producción',/^PRD-/],['dinero','Dinero',/^(CAJ|LIB)-/],['aju','Ajustes y pérdidas',/^(AJU|PER)-/]];
+const hgOf=x=>{const r=String(x.ref||'');const g=HGR.find(([k,,re])=>re&&re.test(r));return g?g[0]:'otros'};
+R.historial=async()=>{HD=HD||hoyISO();const h=await llamar('historial',{desde:HD,hasta:HD});
+ const cnt={todo:h.items.length};h.items.forEach(x=>{const k=hgOf(x);cnt[k]=(cnt[k]||0)+1});
+ const hay=HGR.filter(([k])=>k==='todo'||cnt[k]),otr=cnt.otros?[['otros','Otros']]:[];
+ if(HF!=='todo'&&!cnt[HF])HF='todo';
+ const items=HF==='todo'?h.items:h.items.filter(x=>hgOf(x)===HF);
+ const chips=`<div class="chips" style="margin:10px 0">${[...hay.map(([k,l])=>[k,l]),...otr].map(([k,l])=>`<span class="${HF===k?'on':''}" onclick="HF='${k}';render()">${l} <b>${cnt[k]||0}</b></span>`).join('')}</div>`;
+
+ return `${head('Registro')}${regTabs('h')}<div class="g2"><input type="date" value="${HD}" onchange="HD=this.value;render()"><div class="card" style="padding:12px;text-align:center"><b>${items.length}</b> <span class="mu">${HF==='todo'?'movimientos':'de '+h.total}</span></div></div>${chips}
+ <div class="card">${items.map(x=>`<div class="line" onclick="movAcc('${esc(x.ref)}',${/ANUL/i.test(x.estado||'')},${x.editado?1:0})"><div class="f1"><b>${esc(x.tipo)} <span class="mu">${esc(x.ref)}</span></b><div class="mu">${esc(fqs(x.desc||''))}${x.destino?' · → '+esc(x.destino):''}${x.quien?' · '+esc(x.quien):''}</div></div><div style="text-align:right">${x.monto!=null?`<b class="fr">${money(x.monto)}</b>`:''}${x.editado?`<div><span class="pill inf">Editado${x.editado.veces>1?' ×'+x.editado.veces:''}</span></div>`:''}${/ANUL/i.test(x.estado||'')?'<div><span class="pill mal">Anulada</span></div>':''}</div></div>`).join('')||'<div class="empty">Sin movimientos ese día</div>'}</div>`};
 
 
 /* ---------- ANULAR (sin borrar) ---------- */
