@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.55';
+const VERSION='2.56';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -198,7 +198,7 @@ async function cierreEnviar(vend){const a=($('#ci_a')||{}).value||'',b=($('#ci_b
   const cm=r.camioneta||{},dv=r.devuelto||{},cj=r.caja;const partes=[];
   partes.push(cm.cuadra?'El carro cuadra':'Hay diferencia en el carro: faltan o sobran '+fq(Math.abs(cm.d475||0),Math.abs(cm.d1000||0)));
   if(dv.ruta)partes.push('Volvieron a '+dv.a+': '+fq(dv.c475,dv.c1000));
-  if(r.conteo)partes.push(['Coincide','Verificado'].includes(r.conteo.estado)?(r.conteo.lugar||'El lugar')+' cuadra con el sistema':(r.conteo.lugar||'El lugar')+' no coincide: faltan o sobran '+fq(Math.abs(r.conteo.d475||0),Math.abs(r.conteo.d1000||0))+' (queda para revisar)');
+  if(r.conteo)partes.push('Conteo de '+(r.conteo.lugar||'ese lugar')+' registrado: se compara cuando los dos administradores cuenten');
   if(cj)partes.push(cj.cuadra?'El efectivo cuadra':'Diferencia de efectivo: '+money(Math.abs(cj.dif)));
   if(cj&&Number(c)>0)partes.push('Entrega hoy el efectivo (Acciones, Entregar efectivo): mañana no se vende ni se carga si queda de días anteriores');
   const o=document.getElementById('cieov');if(o)o.remove();closeSheet();S.cierre=Object.assign(S.cierre||{},{pendiente:null,hoy_sin_cerrar:false});
