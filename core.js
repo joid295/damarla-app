@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.56';
+const VERSION='2.57';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,7 +46,7 @@ async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
  if(d&&d.ok===false&&/(CONTEO|CIERRE)_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
- if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));if(fn==='registrar_venta'&&S.pase){S.pase=null;setTimeout(()=>cntRefrescar(1),600)}return d}
+ if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));if(fn==='registrar_venta'&&S.pase){if(Number(S.pase.quedan||1)>1)S.pase.quedan=Number(S.pase.quedan)-1;else S.pase=null;setTimeout(()=>cntRefrescar(1),600)}return d}
 const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
 async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
@@ -168,7 +168,7 @@ function cntBanner(c){if(!c||!cntPide())return '';const adm=S.user.rol==='Admin'
  else if(adm&&c.estado==='ok'&&c.vence)h+=`<div class="mu" style="margin-top:12px;font-size:13px">Próximo conteo: <b>${esc(cntDia(c.vence))}</b> · producción prevista ${esc(cntDia(c.produccion_prevista))}${c.motivo&&/Adelantado/.test(c.motivo)?' ('+esc(c.motivo.replace(/^Adelantado:\s*/,'adelantado: '))+')':''}</div>`;
  return h}
 function hoyAvisos(d){if(!cntPide())return '';const adm=S.user.rol==='Admin',ci=d.cierre||{},ca=d.carga||{},h=new Date().getHours();let x='';
- if(d.pase)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('key')}<div><b>Tienes un pase para UNA venta.</b> ${esc(d.pase.por)} te lo dio: «${esc(d.pase.motivo)}». Vale solo hoy y no sirve para cargar.</div></div>`;
+ if(d.pase)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('key')}<div><b>Tienes un pase para ${Number(d.pase.quedan||1)} ${Number(d.pase.quedan||1)===1?'venta':'ventas'}.</b> ${esc(d.pase.por)} te lo dio: «${esc(d.pase.motivo)}». Vale solo hoy y no sirve para cargar.</div></div>`;
  if(ca.sin_carga_lote)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('truck')}<div><b>Se registró la producción pero no hay ninguna carga al carro.</b> Si ya salió producto, anota la carga en Cargar.${adm?` <a href="#/hoy" onclick="sinCarga();return false" style="color:#fff;font-weight:800;text-decoration:underline">No hubo carga</a>`:''}</div></div>`;
  (ca.negativos||[]).forEach(n=>{x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>El carro de ${esc(n.vendedor)} vendió más de lo que se cargó.</b> Faltan ${fq(Math.max(0,-n.c475),Math.max(0,-n.c1000))} por anotar como carga. Anótalo en Cargar.</div></div>`});
  if(ci.pendiente)x+=`<div class="cntb" style="margin-top:12px">${ico('warn')}<div><b>Falta cerrar tu día del ${esc(cntDia(ci.pendiente))}.</b> Hasta cerrarlo no se vende ni se carga. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="color:#fff;font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
@@ -218,7 +218,7 @@ function cierreGate(){const c=S.cierre,old=document.getElementById('cieov');cons
 /* ---------- AVISOS FUERTES CON ACUSE ---------- */
 function avisoVisto(tipo,detalle){try{llamar('aviso_visto',{tipo,detalle:detalle||''}).catch(()=>{})}catch(_){}}
 function avisosActivos(){const c=S.cierre||{},ca=S.carga||{},h=new Date().getHours(),me=S.user.nombre,L=[];
- if(S.pase)L.push({k:'pase',t:'Tienes un pase para UNA venta',x:`${S.pase.por} te lo dio: «${S.pase.motivo}». Úsalo ahora; vale solo hoy y solo para vender.`,b:'Ir a Vender',f:"location.hash='#/vender'"});
+ if(S.pase)L.push({k:'pase',t:`Tienes un pase para ${Number(S.pase.quedan||1)} ${Number(S.pase.quedan||1)===1?'venta':'ventas'}`,x:`${S.pase.por} te lo dio: «${S.pase.motivo}». Úsalo ahora; vale solo hoy y solo para vender.`,b:'Ir a Vender',f:"location.hash='#/vender'"});
  if((ca.negativos||[]).some(n=>n.vendedor===me))L.push({k:'carga',t:'Falta anotar la carga del carro',x:'Vendiste más de lo que tienes anotado como cargado. Anota la carga en Cargar antes de seguir.',b:'Ir a Cargar',f:"abrirAccion('ruta')"});
  if(Number(c.efectivo_por_entregar||0)>0.005&&h>=17)L.push({k:'efectivo',t:'Entrega tu efectivo hoy',x:`Tienes ${money(c.efectivo_por_entregar)} por entregar. Si queda para mañana, no podrás vender ni cargar.`,b:'Entregar efectivo',f:'entrega()'});
  if(c.hoy_sin_cerrar&&h>=17)L.push({k:'cierre',t:'Cierra tu día antes de irte',x:'Cuenta lo que quedó en el carro y el efectivo. Si no lo cierras, mañana no podrás vender ni cargar.',b:'Cerrar el día',f:"abrirAccion('cierre')"});
