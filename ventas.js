@@ -12,7 +12,7 @@ async function cambiarPin(){const d=await post({accion:'cambiar_pin',token:S.tok
  if(!d.ok)return toast(d.error||'No se pudo cambiar','err');S.user.cambiar=false;LS.dmUser=JSON.stringify(S.user);toast('PIN cambiado');go('hoy')}
 
 /* ---------- HOY ---------- */
-R.hoy=async()=>{const d=await llamar('inicio');S.band=d.bandeja||0;if(d.conteo){S.cnt=Object.assign({ok:true},d.conteo);S.cierre=d.cierre||null;CNTT=Date.now();setTimeout(()=>{cntGate();cierreGate()},0)}const h=new Date().getHours(),sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+R.hoy=async()=>{const d=await llamar('inicio');S.band=d.bandeja||0;if(d.conteo){S.cnt=Object.assign({ok:true},d.conteo);S.cierre=d.cierre||null;S.pase=d.pase||null;S.carga=d.carga||null;CNTT=Date.now();setTimeout(()=>{cntGate();cierreGate();avisoFuerte()},0)}const h=new Date().getHours(),sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
  const sem=d.semana||[],mp={};sem.forEach(x=>mp[x.d]=x.mio);const hy=hoyISO(),ay=mp[new Date(Date.parse(hy+'T12:00')-864e5).toISOString().slice(0,10)]||0,dif=d.hoy.mio-ay;
  const t0=new Date(hy+'T12:00'),lun=new Date(t0-((t0.getDay()+6)%7)*864e5),sw=[...Array(7)].map((_,i)=>{const dd=new Date(+lun+i*864e5).toISOString().slice(0,10);return{d:dd,m:mp[dd]||0,fut:dd>hy,hoy:dd===hy}}),mx=Math.max(1,...sw.map(x=>x.m));
  const bars=sw.map((x,i)=>`<div class="${x.hoy?'hoy':''}" style="${x.fut?'opacity:.4':''}"><i style="height:${Math.max(6,x.m/mx*52)}px"></i>${'LMXJVSD'[i]}</div>`).join('');

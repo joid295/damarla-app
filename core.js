@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.53';
+const VERSION='2.54';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,7 +46,7 @@ async function post(b){const r=await fetch(API,{method:'POST',headers:{'content-
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
  if(d&&d.ok===false&&/(CONTEO|CIERRE)_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
- if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));return d}
+ if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));if(fn==='registrar_venta'&&S.pase){S.pase=null;setTimeout(()=>cntRefrescar(1),600)}return d}
 const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
 async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
@@ -64,7 +64,7 @@ function hecho(titulo,filas,id,nota){
  document.body.append(d);const close=()=>d.remove();$('#hok').onclick=close;const u=$('#hun');if(u)u.onclick=()=>{close();anular(id,true)};d.onclick=e=>{if(e.target===d)close()}}
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
-function salir(silent){S.cnt=null;S.cierre=null;try{cntGate();cierreGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+function salir(silent){S.cnt=null;S.cierre=null;S.pase=null;S.carga=null;try{cntGate();cierreGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
 
 /* ---- navegación ---- */
 const R={};
@@ -132,13 +132,13 @@ async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=
 let CNTT=0,CNTI=null;
 const cntDia=x=>x?new Date(x+'T12:00').toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'}):'';
 const cntPide=()=>S.token&&S.user&&S.user.rol!=='Productor';
-async function cntRefrescar(f){if(!cntPide())return;if(!f&&Date.now()-CNTT<60000){cntGate();cierreGate();return}CNTT=Date.now();
- try{const d=await llamar('conteo_estado');S.cnt=d;S.cierre=d.cierre||null;cntGate();cierreGate()}catch(e){}}
-function cntMasTarde(){try{sessionStorage.cntMas=String(Date.now())}catch(_){}cntGate()}
+async function cntRefrescar(f){if(!cntPide())return;if(!f&&Date.now()-CNTT<60000){cntGate();cierreGate();avisoFuerte();return}CNTT=Date.now();
+ try{const d=await llamar('conteo_estado');S.cnt=d;S.cierre=d.cierre||null;S.pase=d.pase||null;S.carga=d.carga||S.carga||null;cntGate();cierreGate();avisoFuerte()}catch(e){}}
+function cntMasTarde(){try{sessionStorage.cntMas=String(Date.now())}catch(_){}avisoVisto('conteo','Aviso de conteo: más tarde');cntGate()}
 function cntReabrir(){try{sessionStorage.removeItem('cntMas')}catch(_){}cntGate()}
 function cntGate(){const c=S.cnt,old=document.getElementById('cntov');let mas=0;try{mas=Number(sessionStorage.cntMas||0)}catch(_){}
  const blq=!!c&&c.estado==='bloqueo',avi=!!c&&c.estado==='aviso'&&Date.now()-mas>30*60000;
- const mostrar=cntPide()&&c&&!c.yo_hecho&&(blq||avi);
+ const mostrar=cntPide()&&c&&!c.yo_hecho&&!S.pase&&(blq||avi);
  if(!mostrar){if(old)old.remove();clearInterval(CNTI);CNTI=null;return}
  const adm=S.user.rol==='Admin',llave=c.estado+'|'+(c.me_faltan||[]).join(',')+'|'+(c.faltan||[]).join(',');
  if(old&&old.dataset.k===llave)return;
@@ -151,6 +151,7 @@ function cntGate(){const c=S.cnt,old=document.getElementById('cntov');let mas=0;
  ${adm?'<p class="sm">Cuenta lo que hay físicamente, sin mirar el sistema. Cada administrador cuenta por separado. Escribe 0 si no hay.</p>':''}
  ${cuerpo}
  ${avi?'<button class="btn sec" onclick="cntMasTarde()">Más tarde (vuelve a sonar en 30 min)</button>':''}
+ ${blq?'<button class="btn sec" onclick="cntRefrescar(1)">¿Te dieron un pase de venta? Toca aquí</button>':''}
  ${blq&&!adm?'<button class="btn sec" onclick="salir()">Salir</button>':''}</div>`;
  document.body.append(e);
  const t=()=>{try{sonar()}catch(_){}try{navigator.vibrate&&navigator.vibrate([500,150,500,150,800])}catch(_){}};t();
@@ -167,6 +168,7 @@ function cntBanner(c){if(!c||!cntPide())return '';const adm=S.user.rol==='Admin'
  else if(adm&&c.estado==='ok'&&c.vence)h+=`<div class="mu" style="margin-top:12px;font-size:13px">Próximo conteo: <b>${esc(cntDia(c.vence))}</b> · producción prevista ${esc(cntDia(c.produccion_prevista))}${c.motivo&&/Adelantado/.test(c.motivo)?' ('+esc(c.motivo.replace(/^Adelantado:\s*/,'adelantado: '))+')':''}</div>`;
  return h}
 function hoyAvisos(d){if(!cntPide())return '';const adm=S.user.rol==='Admin',ci=d.cierre||{},ca=d.carga||{},h=new Date().getHours();let x='';
+ if(d.pase)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('key')}<div><b>Tienes un pase para UNA venta.</b> ${esc(d.pase.por)} te lo dio: «${esc(d.pase.motivo)}». Vale solo hoy y no sirve para cargar.</div></div>`;
  if(ca.sin_carga_lote)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('truck')}<div><b>Se registró la producción pero no hay ninguna carga al carro.</b> Si ya salió producto, anota la carga en Cargar.${adm?` <a href="#/hoy" onclick="sinCarga();return false" style="color:#fff;font-weight:800;text-decoration:underline">No hubo carga</a>`:''}</div></div>`;
  (ca.negativos||[]).forEach(n=>{x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>El carro de ${esc(n.vendedor)} vendió más de lo que se cargó.</b> Faltan ${fq(Math.max(0,-n.c475),Math.max(0,-n.c1000))} por anotar como carga. Anótalo en Cargar.</div></div>`});
  if(ci.pendiente)x+=`<div class="cntb" style="margin-top:12px">${ico('warn')}<div><b>Falta cerrar tu día del ${esc(cntDia(ci.pendiente))}.</b> Hasta cerrarlo no se vende ni se carga. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="color:#fff;font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
@@ -184,28 +186,52 @@ function cierreCampos(o){o=o||{};const adm=S.user.rol==='Admin',otro=o.vendedor&
  return `<div class="cntf"><b>Lo que quedó en el carro${o.vendedor?' de '+esc(o.vendedor):''}</b><div class="row" style="gap:8px"><input id="ci_a" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="ci_b" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div>
  <label style="font-size:13px;font-weight:700">¿A dónde vuelven? <span class="mu" style="font-weight:500">(si no quedó nada, da igual)</span></label><select id="ci_d"><option value="Casa">A Casa</option><option value="Planta">A Planta</option></select></div>
  ${otro?'':`<div class="cntf"><b>Efectivo que tienes en la mano</b><input id="ci_c" inputmode="decimal" autocomplete="off" placeholder="$ (0 si no tienes)"></div>`}
+ ${(adm&&!otro)?`<div class="cntf"><b>Todo lo que hay en Casa</b><div class="row" style="gap:8px"><input id="ci_ca" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="ci_cb" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div><div class="mu" style="font-size:13px">Cuenta lo que hay físicamente, sin mirar el sistema. 0 si no hay.</div></div>`:''}
  <input id="ci_n" placeholder="Notas (opcional)">`}
 async function cierreEnviar(vend){const a=($('#ci_a')||{}).value||'',b=($('#ci_b')||{}).value||'',c=$('#ci_c')?$('#ci_c').value:undefined;
  if(a.trim()===''||b.trim()===''||isNaN(a)||isNaN(b))return toast('Escribe cuántas botellas quedaron en el carro de cada una (0 si no hay).','err');
  if($('#ci_c')&&(String(c).trim()===''||isNaN(String(c).replace(',','.'))))return toast('Escribe cuánto efectivo tienes en la mano (0 si no tienes).','err');
- try{const r=await llamar('cerrar_dia',{vendedor:vend||undefined,c475:Math.round(Number(a)),c1000:Math.round(Number(b)),devolver_a:($('#ci_d')||{}).value,contado:c===undefined?undefined:String(c).replace(',','.'),notas:($('#ci_n')||{}).value||''});
+ const ca=$('#ci_ca')?$('#ci_ca').value:undefined,cb=$('#ci_cb')?$('#ci_cb').value:undefined;
+ if($('#ci_ca')&&(String(ca).trim()===''||String(cb).trim()===''||isNaN(ca)||isNaN(cb)||Number(ca)<0||Number(cb)<0))return toast('Cuenta todo lo que hay en Casa, de cada presentación (0 si no hay).','err');
+ try{const r=await llamar('cerrar_dia',{vendedor:vend||undefined,casa475:ca===undefined?undefined:Math.round(Number(ca)),casa1000:cb===undefined?undefined:Math.round(Number(cb)),c475:Math.round(Number(a)),c1000:Math.round(Number(b)),devolver_a:($('#ci_d')||{}).value,contado:c===undefined?undefined:String(c).replace(',','.'),notas:($('#ci_n')||{}).value||''});
   const cm=r.camioneta||{},dv=r.devuelto||{},cj=r.caja;const partes=[];
   partes.push(cm.cuadra?'El carro cuadra':'Hay diferencia en el carro: faltan o sobran '+fq(Math.abs(cm.d475||0),Math.abs(cm.d1000||0)));
   if(dv.ruta)partes.push('Volvieron a '+dv.a+': '+fq(dv.c475,dv.c1000));
+  if(r.casa)partes.push(['Coincide','Verificado'].includes(r.casa.estado)?'Casa cuadra con el sistema':'Casa no coincide: faltan o sobran '+fq(Math.abs(r.casa.d475||0),Math.abs(r.casa.d1000||0))+' (queda para revisar)');
   if(cj)partes.push(cj.cuadra?'El efectivo cuadra':'Diferencia de efectivo: '+money(Math.abs(cj.dif)));
   if(cj&&Number(c)>0)partes.push('Entrega hoy el efectivo (Acciones, Entregar efectivo): mañana no se vende ni se carga si queda de días anteriores');
   const o=document.getElementById('cieov');if(o)o.remove();closeSheet();S.cierre=Object.assign(S.cierre||{},{pendiente:null,hoy_sin_cerrar:false});
   hecho('Día cerrado',partes.map(x=>['',x]),(r.camioneta||{}).id);cierreGate();render()}catch(e){toast(e.message,'err')}}
 async function efectivoEntregar(){const m=Number(String(($('#ce_m')||{}).value||'').replace(',','.'));if(!(m>0))return toast('Escribe cuánto efectivo entregas.','err');
  try{const r=await llamar('entregar_efectivo',{monto:m,notas:($('#ce_n')||{}).value||''});toast('Entregado. Falta que la otra persona lo confirme.');await cntRefrescar(1);render()}catch(e){toast(e.message,'err')}}
-function cierreGate(){const c=S.cierre,old=document.getElementById('cieov');const ea=c?Number(c.efectivo_atrasado||0):0,mostrar=cntPide()&&c&&(c.pendiente||ea>0.005)&&!document.getElementById('cntov');
+function cierreGate(){const c=S.cierre,old=document.getElementById('cieov');const ea=c?Number(c.efectivo_atrasado||0):0,mostrar=cntPide()&&c&&(c.pendiente||ea>0.005)&&!S.pase&&!document.getElementById('cntov');
  if(!mostrar){if(old)old.remove();return}
  const k=(c.pendiente||'')+'|'+ea.toFixed(2);if(old&&old.dataset.k===k)return;if(old)old.remove();
  const e=document.createElement('div');e.id='cieov';e.dataset.k=k;e.className='blq';e.setAttribute('role','alertdialog');
  e.innerHTML=c.pendiente
-  ?`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta cerrar tu día</h1><p>No se puede vender ni cargar hasta que lo cierres. Quedó pendiente el ${esc(cntDia(c.pendiente))}.</p><p class="sm">Cuenta lo que hay, sin mirar el sistema. Toma un par de minutos.</p>${cierreCampos()}<button class="btn" onclick="cierreEnviar()">Cerrar el día</button><button class="btn sec" onclick="salir()">Salir</button></div>`
-  :`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta entregar tu efectivo</h1><p>Tienes ${money(ea)} de días anteriores sin entregar. No se puede vender ni cargar hasta entregarlo.</p><p class="sm">Lo que cobras hoy se entrega hoy. Entrega el dinero a la otra persona administradora y anótalo aquí.</p><div class="cntf"><b>Monto que entregas</b><input id="ce_m" inputmode="decimal" autocomplete="off" value="${ea.toFixed(2)}"></div><input id="ce_n" placeholder="Notas (opcional)"><button class="btn" onclick="efectivoEntregar()">Entregar efectivo</button><button class="btn sec" onclick="salir()">Salir</button></div>`;
+  ?`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta cerrar tu día</h1><p>No se puede vender ni cargar hasta que lo cierres. Quedó pendiente el ${esc(cntDia(c.pendiente))}.</p><p class="sm">Cuenta lo que hay, sin mirar el sistema. Toma un par de minutos.</p>${cierreCampos()}<button class="btn" onclick="cierreEnviar()">Cerrar el día</button><button class="btn sec" onclick="cntRefrescar(1)">¿Te dieron un pase de venta? Toca aquí</button><button class="btn sec" onclick="salir()">Salir</button></div>`
+  :`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>Falta entregar tu efectivo</h1><p>Tienes ${money(ea)} de días anteriores sin entregar. No se puede vender ni cargar hasta entregarlo.</p><p class="sm">Lo que cobras hoy se entrega hoy. Entrega el dinero a la otra persona administradora y anótalo aquí.</p><div class="cntf"><b>Monto que entregas</b><input id="ce_m" inputmode="decimal" autocomplete="off" value="${ea.toFixed(2)}"></div><input id="ce_n" placeholder="Notas (opcional)"><button class="btn" onclick="efectivoEntregar()">Entregar efectivo</button><button class="btn sec" onclick="cntRefrescar(1)">¿Te dieron un pase de venta? Toca aquí</button><button class="btn sec" onclick="salir()">Salir</button></div>`;
  document.body.append(e);try{sonar()}catch(_){}try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(_){}}
+
+
+/* ---------- AVISOS FUERTES CON ACUSE ---------- */
+function avisoVisto(tipo,detalle){try{llamar('aviso_visto',{tipo,detalle:detalle||''}).catch(()=>{})}catch(_){}}
+function avisosActivos(){const c=S.cierre||{},ca=S.carga||{},h=new Date().getHours(),me=S.user.nombre,L=[];
+ if(S.pase)L.push({k:'pase',t:'Tienes un pase para UNA venta',x:`${S.pase.por} te lo dio: «${S.pase.motivo}». Úsalo ahora; vale solo hoy y solo para vender.`,b:'Ir a Vender',f:"location.hash='#/vender'"});
+ if((ca.negativos||[]).some(n=>n.vendedor===me))L.push({k:'carga',t:'Falta anotar la carga del carro',x:'Vendiste más de lo que tienes anotado como cargado. Anota la carga en Cargar antes de seguir.',b:'Ir a Cargar',f:"abrirAccion('ruta')"});
+ if(Number(c.efectivo_por_entregar||0)>0.005&&h>=17)L.push({k:'efectivo',t:'Entrega tu efectivo hoy',x:`Tienes ${money(c.efectivo_por_entregar)} por entregar. Si queda para mañana, no podrás vender ni cargar.`,b:'Entregar efectivo',f:'entrega()'});
+ if(c.hoy_sin_cerrar&&h>=17)L.push({k:'cierre',t:'Cierra tu día antes de irte',x:'Cuenta lo que quedó en el carro y el efectivo. Si no lo cierras, mañana no podrás vender ni cargar.',b:'Cerrar el día',f:"abrirAccion('cierre')"});
+ return L}
+function avisoFuerte(){const old=document.getElementById('avov');
+ if(!cntPide()||!S.user||document.getElementById('cntov')||document.getElementById('cieov')){if(old)old.remove();return}
+ const L=avisosActivos().filter(a=>{try{return Date.now()-Number(localStorage['dmAv_'+a.k]||0)>30*60000}catch(_){return true}});
+ if(!L.length){if(old)old.remove();return}
+ const a=L[0];if(old&&old.dataset.k===a.k)return;if(old)old.remove();
+ const e=document.createElement('div');e.id='avov';e.dataset.k=a.k;e.setAttribute('role','alertdialog');
+ e.innerHTML=`<div class="alm"><div class="almi">${ico('warn',44)}</div><h1>${esc(a.t)}</h1><p>${esc(a.x)}</p><button class="btn" onclick="avisoAcuse('${a.k}',true)">${esc(a.b)}</button><button class="btn sec" onclick="avisoAcuse('${a.k}',false)">Entendido</button><p class="sm">Este aviso queda registrado con tu nombre y la hora.</p></div>`;
+ document.body.append(e);try{sonar()}catch(_){}try{navigator.vibrate&&navigator.vibrate([500,150,500,150,800])}catch(_){}}
+function avisoAcuse(k,ir){const a=avisosActivos().find(x=>x.k===k);try{localStorage['dmAv_'+k]=String(Date.now())}catch(_){}
+ avisoVisto(k,(a?a.t:k)+(ir?' · fue a la acción':' · entendido'));const e=document.getElementById('avov');if(e)e.remove();if(ir&&a)try{new Function(a.f)()}catch(_){}}
 
 /* ---------- ALARMA DE PEDIDOS (dentro de la app) ---------- */
 let AC=null,ALM=null;
