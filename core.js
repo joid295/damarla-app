@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.54';
+const VERSION='2.55';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -184,20 +184,21 @@ setInterval(()=>cntRefrescar(1),300000);
 /* ---------- CIERRE DEL DÍA: carro y efectivo, obligatorio ---------- */
 function cierreCampos(o){o=o||{};const adm=S.user.rol==='Admin',otro=o.vendedor&&o.vendedor!==S.user.nombre;
  return `<div class="cntf"><b>Lo que quedó en el carro${o.vendedor?' de '+esc(o.vendedor):''}</b><div class="row" style="gap:8px"><input id="ci_a" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="ci_b" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div>
- <label style="font-size:13px;font-weight:700">¿A dónde vuelven? <span class="mu" style="font-weight:500">(si no quedó nada, da igual)</span></label><select id="ci_d"><option value="Casa">A Casa</option><option value="Planta">A Planta</option></select></div>
+ <label style="font-size:13px;font-weight:700">¿A dónde vuelven? <span class="mu" style="font-weight:500">(si no quedó nada, da igual)</span></label><select id="ci_d" onchange="cierreDest()"><option value="Casa">A Casa</option><option value="Planta">A Planta</option></select></div>
  ${otro?'':`<div class="cntf"><b>Efectivo que tienes en la mano</b><input id="ci_c" inputmode="decimal" autocomplete="off" placeholder="$ (0 si no tienes)"></div>`}
- ${(adm&&!otro)?`<div class="cntf"><b>Todo lo que hay en Casa</b><div class="row" style="gap:8px"><input id="ci_ca" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="ci_cb" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div><div class="mu" style="font-size:13px">Cuenta lo que hay físicamente, sin mirar el sistema. 0 si no hay.</div></div>`:''}
+ ${(adm&&!otro)?`<div class="cntf"><b id="ci_tit">Todo lo que hay en Casa</b><div class="row" style="gap:8px"><input id="ci_ca" inputmode="numeric" autocomplete="off" placeholder="475 ml"><input id="ci_cb" inputmode="numeric" autocomplete="off" placeholder="1000 ml"></div><div class="mu" style="font-size:13px">Cuenta solo el lugar al que vuelve el producto, físicamente y sin mirar el sistema. 0 si no hay.</div></div>`:''}
  <input id="ci_n" placeholder="Notas (opcional)">`}
+function cierreDest(){const t=$('#ci_tit'),d=$('#ci_d');if(t&&d)t.textContent='Todo lo que hay en '+(d.value==='Planta'?'Planta':'Casa')}
 async function cierreEnviar(vend){const a=($('#ci_a')||{}).value||'',b=($('#ci_b')||{}).value||'',c=$('#ci_c')?$('#ci_c').value:undefined;
  if(a.trim()===''||b.trim()===''||isNaN(a)||isNaN(b))return toast('Escribe cuántas botellas quedaron en el carro de cada una (0 si no hay).','err');
  if($('#ci_c')&&(String(c).trim()===''||isNaN(String(c).replace(',','.'))))return toast('Escribe cuánto efectivo tienes en la mano (0 si no tienes).','err');
  const ca=$('#ci_ca')?$('#ci_ca').value:undefined,cb=$('#ci_cb')?$('#ci_cb').value:undefined;
- if($('#ci_ca')&&(String(ca).trim()===''||String(cb).trim()===''||isNaN(ca)||isNaN(cb)||Number(ca)<0||Number(cb)<0))return toast('Cuenta todo lo que hay en Casa, de cada presentación (0 si no hay).','err');
- try{const r=await llamar('cerrar_dia',{vendedor:vend||undefined,casa475:ca===undefined?undefined:Math.round(Number(ca)),casa1000:cb===undefined?undefined:Math.round(Number(cb)),c475:Math.round(Number(a)),c1000:Math.round(Number(b)),devolver_a:($('#ci_d')||{}).value,contado:c===undefined?undefined:String(c).replace(',','.'),notas:($('#ci_n')||{}).value||''});
+ if($('#ci_ca')&&(String(ca).trim()===''||String(cb).trim()===''||isNaN(ca)||isNaN(cb)||Number(ca)<0||Number(cb)<0))return toast('Cuenta todo lo que hay en '+((($('#ci_d')||{}).value)==='Planta'?'Planta':'Casa')+', de cada presentación (0 si no hay).','err');
+ try{const r=await llamar('cerrar_dia',{vendedor:vend||undefined,cuenta475:ca===undefined?undefined:Math.round(Number(ca)),cuenta1000:cb===undefined?undefined:Math.round(Number(cb)),c475:Math.round(Number(a)),c1000:Math.round(Number(b)),devolver_a:($('#ci_d')||{}).value,contado:c===undefined?undefined:String(c).replace(',','.'),notas:($('#ci_n')||{}).value||''});
   const cm=r.camioneta||{},dv=r.devuelto||{},cj=r.caja;const partes=[];
   partes.push(cm.cuadra?'El carro cuadra':'Hay diferencia en el carro: faltan o sobran '+fq(Math.abs(cm.d475||0),Math.abs(cm.d1000||0)));
   if(dv.ruta)partes.push('Volvieron a '+dv.a+': '+fq(dv.c475,dv.c1000));
-  if(r.casa)partes.push(['Coincide','Verificado'].includes(r.casa.estado)?'Casa cuadra con el sistema':'Casa no coincide: faltan o sobran '+fq(Math.abs(r.casa.d475||0),Math.abs(r.casa.d1000||0))+' (queda para revisar)');
+  if(r.conteo)partes.push(['Coincide','Verificado'].includes(r.conteo.estado)?(r.conteo.lugar||'El lugar')+' cuadra con el sistema':(r.conteo.lugar||'El lugar')+' no coincide: faltan o sobran '+fq(Math.abs(r.conteo.d475||0),Math.abs(r.conteo.d1000||0))+' (queda para revisar)');
   if(cj)partes.push(cj.cuadra?'El efectivo cuadra':'Diferencia de efectivo: '+money(Math.abs(cj.dif)));
   if(cj&&Number(c)>0)partes.push('Entrega hoy el efectivo (Acciones, Entregar efectivo): mañana no se vende ni se carga si queda de días anteriores');
   const o=document.getElementById('cieov');if(o)o.remove();closeSheet();S.cierre=Object.assign(S.cierre||{},{pendiente:null,hoy_sin_cerrar:false});
