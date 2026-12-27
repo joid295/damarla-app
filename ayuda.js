@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:14.2,v:'2.61',t:'Notas por descartar',d:'En Menú, Clientes, Notas por descartar: las notas de venta a crédito ya pagadas por completo, con quién vendió y quién cobró. Belén marca cada una como rota, devuelta al cliente o no encontrada. Administradores y socios las ven.'},
  {n:14.1,v:'2.60',t:'Que los avisos suenen siempre',d:'En Menú, Avisos, el botón Que suenen siempre te guía paso a paso (Android o iPhone) para poner los avisos en prioridad alta, con sonido y como excepción de No molestar.'},
  {n:14,v:'2.59',t:'Avisos con un botón',d:'Si el teléfono no tiene los avisos activados, en Hoy sale un recuadro con un botón: Activar avisos. Así pedidos, bloqueos y recordatorios llegan con la app cerrada. El efectivo ahora se entrega cada martes.'},
  {n:13.9,v:'2.58',t:'Registro por tipo',d:'En Registro, Por día, ahora puedes filtrar por Ventas, Cobros, Cargas, Producción, Dinero o Ajustes, con el número de cada uno.'},
