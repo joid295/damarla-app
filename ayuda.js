@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:14,v:'2.59',t:'Avisos con un botón',d:'Si el teléfono no tiene los avisos activados, en Hoy sale un recuadro con un botón: Activar avisos. Así pedidos, bloqueos y recordatorios llegan con la app cerrada. El efectivo ahora se entrega cada martes.'},
  {n:13.9,v:'2.58',t:'Registro por tipo',d:'En Registro, Por día, ahora puedes filtrar por Ventas, Cobros, Cargas, Producción, Dinero o Ajustes, con el número de cada uno.'},
  {n:13.7,v:'2.57',t:'El pase ahora puede ser de varias ventas',d:'Al dar un pase (Acciones, Dar pase) eliges cuántas ventas puede registrar la persona hoy. El sistema también impide ya que cualquier lugar o carro quede en negativo.'},
  {n:13.5,v:'2.56',t:'Al cerrar el día, cuentas el lugar al que vuelve el producto',d:'Si el producto del carro vuelve a Casa, cuentas todo lo que hay en Casa. Si vuelve a Planta, cuentas Planta. Solo uno de los dos, el que elijas.'},

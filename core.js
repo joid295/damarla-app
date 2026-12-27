@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.58';
+const VERSION='2.59';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -123,7 +123,7 @@ async function avisosActivar(){try{if(!avisosOk())throw new Error('Este navegado
  const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('No diste permiso para los avisos.');
  const k=(await llamar('clave_push')).clave,r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});
- await llamar('guardar_push',{...JSON.parse(JSON.stringify(s)),dispositivo:navigator.userAgent.slice(0,100)});toast('Avisos activados en este teléfono');render()}catch(e){toast(e.message,'err')}}
+ await llamar('guardar_push',{...JSON.parse(JSON.stringify(s)),dispositivo:navigator.userAgent.slice(0,100)});AVE='on';toast('Avisos activados en este teléfono');render()}catch(e){toast(e.message,'err')}}
 async function avisosQuitar(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await llamar('quitar_push',{endpoint:s.endpoint});await s.unsubscribe()}toast('Avisos desactivados');render()}catch(e){toast(e.message,'err')}}
 
 
@@ -167,15 +167,23 @@ function cntBanner(c){if(!c||!cntPide())return '';const adm=S.user.rol==='Admin'
  else if(adm&&c.estado==='ventana')h+=`<div class="alert" style="margin-top:12px">${ico('check')}<div>Ya pueden contar. El conteo obligatorio es el <b>${esc(cntDia(c.vence))}</b>.</div></div>`;
  else if(adm&&c.estado==='ok'&&c.vence)h+=`<div class="mu" style="margin-top:12px;font-size:13px">Próximo conteo: <b>${esc(cntDia(c.vence))}</b> · producción prevista ${esc(cntDia(c.produccion_prevista))}${c.motivo&&/Adelantado/.test(c.motivo)?' ('+esc(c.motivo.replace(/^Adelantado:\s*/,'adelantado: '))+')':''}</div>`;
  return h}
-function hoyAvisos(d){if(!cntPide())return '';const adm=S.user.rol==='Admin',ci=d.cierre||{},ca=d.carga||{},h=new Date().getHours();let x='';
+let AVE=null;
+async function avisosVigilar(){try{const e=await avisosEstado();if(e!==AVE){AVE=e;if(e!=='on'&&S&&S.user&&location.hash.replace('#','').startsWith('/hoy'))render()}}catch(_){}}
+setTimeout(avisosVigilar,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)avisosVigilar()});
+function avisoPushBanner(){if(!AVE||AVE==='on'||AVE==='no')return '';
+ const m={off:['Activa los avisos para no perderte nada.','Pedidos, bloqueos y recordatorios te llegan como notificación aunque la app esté cerrada.','<button class="btn ok" style="margin-top:8px;width:100%" onclick="avisosActivar()">Activar avisos</button>'],
+  bloq:['Los avisos están bloqueados en este teléfono.','Ajustes del teléfono, Notificaciones, Damarla: permítelas. Luego abre la app otra vez.',''],
+  ios:['Para recibir avisos, instala la app.','En Safari: Compartir, Añadir a pantalla de inicio. Ábrela desde ese icono y activa los avisos.','']}[AVE];
+ return `<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>${m[0]}</b> ${m[1]}${m[2]}</div></div>`}
+function hoyAvisos(d){const pb=avisoPushBanner();if(!cntPide())return pb;const adm=S.user.rol==='Admin',ci=d.cierre||{},ca=d.carga||{},h=new Date().getHours();let x='';
  if(d.pase)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('key')}<div><b>Tienes un pase para ${Number(d.pase.quedan||1)} ${Number(d.pase.quedan||1)===1?'venta':'ventas'}.</b> ${esc(d.pase.por)} te lo dio: «${esc(d.pase.motivo)}». Vale solo hoy y no sirve para cargar.</div></div>`;
  if(ca.sin_carga_lote)x+=`<div class="cntb avi" style="margin-top:12px;background:#8A4F00">${ico('truck')}<div><b>Se registró la producción pero no hay ninguna carga al carro.</b> Si ya salió producto, anota la carga en Cargar.${adm?` <a href="#/hoy" onclick="sinCarga();return false" style="color:#fff;font-weight:800;text-decoration:underline">No hubo carga</a>`:''}</div></div>`;
  (ca.negativos||[]).forEach(n=>{x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>El carro de ${esc(n.vendedor)} vendió más de lo que se cargó.</b> Faltan ${fq(Math.max(0,-n.c475),Math.max(0,-n.c1000))} por anotar como carga. Anótalo en Cargar.</div></div>`});
  if(ci.pendiente)x+=`<div class="cntb" style="margin-top:12px">${ico('warn')}<div><b>Falta cerrar tu día del ${esc(cntDia(ci.pendiente))}.</b> Hasta cerrarlo no se vende ni se carga. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="color:#fff;font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
- else if(Number(ci.efectivo_por_entregar||0)>0.005&&h>=17)x+=`<div class="alert" style="margin-top:12px">${ico('cash')}<div><b>Tienes ${money(ci.efectivo_por_entregar)} por entregar.</b> Entrégalo hoy: si queda para mañana, no podrás vender ni cargar. <a href="#/hoy" onclick="entrega();return false" style="font-weight:800;text-decoration:underline">Entregar efectivo</a></div></div>`;
+ else if(Number(ci.efectivo_por_entregar||0)>0.005&&h>=17)x+=`<div class="alert" style="margin-top:12px">${ico('cash')}<div><b>Tienes ${money(ci.efectivo_por_entregar)} por entregar.</b> El efectivo se entrega cada martes: si llega el martes sin entregar, no podrás vender ni cargar. <a href="#/hoy" onclick="entrega();return false" style="font-weight:800;text-decoration:underline">Entregar efectivo</a></div></div>`;
  else if(ci.hoy_sin_cerrar&&h>=17)x+=`<div class="alert" style="margin-top:12px">${ico('truck')}<div><b>Ya casi termina el día.</b> Cierra el carro y el efectivo antes de irte. <a href="#/hoy" onclick="abrirAccion('cierre');return false" style="font-weight:800;text-decoration:underline">Cerrar el día</a></div></div>`;
  if(adm&&(ci.otros||[]).length)x+=`<div class="alert" style="margin-top:12px;background:var(--malb);border:2px solid var(--mal)">${ico('warn')}<div><b>Cierres pendientes:</b> ${(ci.otros||[]).map(o=>esc(o.vendedor)+' ('+[o.fecha?'día '+esc(cntDia(o.fecha)):'',Number(o.efectivo)>0?money(o.efectivo)+' sin entregar':''].filter(Boolean).join(', ')+')').join(' · ')}. No podrán vender ni cargar hasta hacerlo.</div></div>`;
- return x}
+ return pb+x}
 async function sinCarga(){try{await llamar('sin_carga');toast('Anotado: no hubo carga');render()}catch(e){toast(e.message,'err')}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cntRefrescar()});
 setInterval(()=>cntRefrescar(1),300000);
