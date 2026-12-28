@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:14.6,v:'2.65',t:'La app avisa si no carga',d:'Si el internet está muy lento o se corta, la app ahora lo dice en vez de quedarse en blanco, y trae un botón Recargar la app.'},
  {n:14.5,v:'2.64',t:'Toca para ver la foto',d:'En Gastos, Notas por descartar, Movimientos del cliente e Historial, toca un registro para ver su comprobante. Los que tienen foto muestran una marca Foto. Desde ahí también puedes agregar otra foto.'},
  {n:14.4,v:'2.63',t:'Gastos más rápidos',d:'Al registrar un gasto con factura basta con los últimos 4 números. Si marcas No hay factura, el motivo es opcional.'},
  {n:14.3,v:'2.62',t:'Tus clientes ven el estado de su pedido',d:'En la página de pedidos, el cliente ve ahora Enviado, Recibido, Visto y Confirmado, como en WhatsApp. Aparece Visto con tu nombre y la hora cuando abres Pedidos en la app. Responder el pedido sigue igual. Si el cliente cambia su pedido, vuelve a quedar sin ver.'},
