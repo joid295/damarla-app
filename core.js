@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.66';
+const VERSION='2.67';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,17 +42,47 @@ function bottle(ml,fill=.7,w){const big=ml===1000,id='b'+Math.random().toString(
 const petal='<svg class="petal" width="260" height="260" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="#fff">'+[0,72,144,216,288].map(r=>`<path d="M0 0C-32-30-36-80 0-94C36-80 32-30 0 0z" transform="rotate(${r})"/>`).join('')+'</g></svg>';
 
 /* ---- red ---- */
-async function post(b){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),b&&b.accion==='foto_subir'?60000:25000);let r;try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:ac.signal})}catch(e){const er=new Error(e&&e.name==='AbortError'?'El internet está muy lento. Revisa tu señal e intenta de nuevo.':'No hay internet. Revisa tu señal e intenta de nuevo.');er.red=true;throw er}finally{clearTimeout(tm)}let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
-async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
+async function post(b){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),b&&b.accion==='foto_subir'?60000:(S.sinRed&&Date.now()-S.sinRed<90000?7000:25000));let r;try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:ac.signal});S.sinRed=0}catch(e){S.sinRed=Date.now();const er=new Error(e&&e.name==='AbortError'?'El internet está muy lento. Revisa tu señal e intenta de nuevo.':'No hay internet. Revisa tu señal e intenta de nuevo.');er.red=true;throw er}finally{clearTimeout(tm)}let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
+async function llamarRed(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
  if(d&&d.ok===false&&/(CONTEO|CIERRE)_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
  if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));if(fn==='registrar_venta'&&S.pase){if(Number(S.pase.quedan||1)>1)S.pase.quedan=Number(S.pase.quedan)-1;else S.pase=null;setTimeout(()=>cntRefrescar(1),600)}return d}
+
+/* ===== Modo sin señal: lecturas guardadas, stock estimado, cola ===== */
+const CACHEABLE=new Set(['inicio','stock','clientes','estado_cuenta','mis_permisos','personas']);
+const ckey=(fn,a)=>'dmC:'+fn+':'+JSON.stringify(a||{});
+function colaGasto(){let a=0,b=0;for(const q of S.cola){if((q.fn==='registrar_venta'||q.fn==='registrar_especial')&&!q.args.origen){a+=q.args.c475||0;b+=q.args.c1000||0}}return{a,b}}
+function estimar(fn,d){const g=colaGasto();if(!g.a&&!g.b)return d;
+ if(fn==='inicio'&&d.camioneta)return{...d,camioneta:{...d.camioneta,c475:d.camioneta.c475-g.a,c1000:d.camioneta.c1000-g.b}};
+ if(fn==='stock'&&d.camionetas&&S.user)return{...d,camionetas:d.camionetas.map(v=>v.vendedor===S.user.nombre?{...v,c475:v.c475-g.a,c1000:v.c1000-g.b}:v)};
+ return d}
+function viejo(fn,args){if(fn==='cliente'){const p=tryJ('dmPaq',null);const c=p&&p.clientes&&p.clientes[args.cliente];return c?{t:p.t,d:c}:null}
+ if(!CACHEABLE.has(fn))return null;const h=tryJ(ckey(fn,args),null);return h?{t:h.t,d:estimar(fn,h.d)}:null}
+async function llamar(fn,args={}){try{const d=await llamarRed(fn,args);if(CACHEABLE.has(fn)){try{LS[ckey(fn,args)]=JSON.stringify({t:Date.now(),d})}catch(_){}}if(S.offT){S.offT=0;offBar()}return d}
+ catch(e){if(!esRed(e))throw e;const h=viejo(fn,args);if(h){S.offT=h.t;offBar();return h.d}offBar();throw e}}
+function sinStock(fn,a){if(!(fn==='registrar_venta'||fn==='registrar_especial')||a.origen)return'';const h=tryJ(ckey('inicio',{}),null);if(!h||!h.d||!h.d.camioneta)return'';
+ const g=colaGasto(),t1=h.d.camioneta.c475-g.a,t2=h.d.camioneta.c1000-g.b;
+ if((a.c475||0)>t1||(a.c1000||0)>t2)return`Sin señal: según tu último dato solo te quedan ${Math.max(0,t1)} de 475 y ${Math.max(0,t2)} de 1000 en la camioneta. Baja la cantidad o espera a tener internet.`;return''}
+function offBar(){let b=document.getElementById('offbar');const off=navigator.onLine===false||!!S.offT,n=S.cola.length;
+ if(!S.token||(!off&&!n)){if(b){b.remove();document.body.style.paddingTop=''}return}
+ if(!b){b=document.createElement('div');b.id='offbar';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:60;padding:6px 12px;font:700 12.5px system-ui,sans-serif;text-align:center;color:#fff;background:#8a4b00';b.onclick=()=>vaciarCola();document.body.appendChild(b);document.body.style.paddingTop='30px'}
+ const hh=S.offT?new Date(S.offT).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'}):'';
+ b.textContent=(off?'Sin señal'+(hh?' · datos de las '+hh:''):'')+(off&&n?' · ':'')+(n?n+(n===1?' registro pendiente':' registros pendientes')+' de enviar':'')}
+let PRE=0;
+async function precargar(){if(!S.token||PRE||navigator.onLine===false||(S.sinRed&&Date.now()-S.sinRed<90000))return;const p=tryJ('dmPaq',null);if(p&&Date.now()-p.t<30*60000)return;PRE=1;
+ try{const d=await llamarRed('offline_paquete');LS.dmPaq=JSON.stringify({t:Date.now(),clientes:d.clientes});await llamar('stock');await llamar('inicio');const cl=await llamar('clientes');
+  for(const c of (cl.items||[]).filter(x=>x.deuda>0))await llamar('estado_cuenta',{cliente:c.cliente})}catch(_){}finally{PRE=0}}
 const esRed=e=>!!(e&&e.red)||e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
-async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
- for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa|cierra tu día|Anota primero la carga/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
- S.cola=resto;guardarCola();if(ok)toast(ok+' registro(s) pendiente(s) enviados');}
-async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){S.cola.push({fn,args});guardarCola();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
+let VCL=0;
+async function vaciarCola(){if(VCL||!S.token||!S.cola.length)return;VCL=1;const cola=S.cola.slice(),resto=[];let ok=0;
+ try{for(let i=0;i<cola.length;i++){const q=cola[i];try{await llamar(q.fn,q.args);ok++}catch(e){
+  if(esRed(e)){resto.push(...cola.slice(i));break}
+  if(/Antes de vender|cuenten Planta y Casa|cierra tu día|Anota primero la carga/.test(e.message))resto.push(q);
+  else{const rj=tryJ('dmRech',[]);rj.push({fn:q.fn,cliente:q.args.cliente||'',c475:q.args.c475||0,c1000:q.args.c1000||0,msg:e.message,t:Date.now()});LS.dmRech=JSON.stringify(rj);toast('Un registro pendiente no se pudo enviar: '+e.message,'err')}}}
+ }finally{S.cola=resto.concat(S.cola.filter(x=>!cola.includes(x)));guardarCola();VCL=0;offBar()}
+ if(ok)toast(ok+' registro(s) pendiente(s) enviados')}
+async function enviar(fn,args){try{return await llamar(fn,args)}catch(e){if(esRed(e)&&args.uid){const m=sinStock(fn,args);if(m)throw new Error(m);S.cola.push({fn,args});guardarCola();offBar();toast('Sin señal: guardado, se enviará solo');return{ok:true,offline:true}}throw e}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 /* ---------- CONSTANCIA: deja claro qué se hizo ---------- */
@@ -64,7 +94,7 @@ function hecho(titulo,filas,id,nota){
  document.body.append(d);const close=()=>d.remove();$('#hok').onclick=close;const u=$('#hun');if(u)u.onclick=()=>{close();anular(id,true)};d.onclick=e=>{if(e.target===d)close()}}
 function toast(m,t){const e=document.createElement('div');e.className='toast '+(t||'');e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),t==='err'?6000:3200)}
 async function clientes(force){if(!S.clientes||force)S.clientes=(await llamar('clientes')).items;return S.clientes}
-function salir(silent){S.cnt=null;S.cierre=null;S.pase=null;S.carga=null;try{cntGate();cierreGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser'].forEach(k=>LS.removeItem(k));S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
+function salir(silent){S.cnt=null;S.cierre=null;S.pase=null;S.carga=null;try{cntGate();cierreGate()}catch(_){}S.perm=null;S.permT=0;if(typeof V!=='undefined')V=null;if(typeof C!=='undefined')C=null;['dmToken','dmUser','dmPaq'].forEach(k=>LS.removeItem(k));Object.keys(LS).filter(k=>k.indexOf('dmC:')===0).forEach(k=>LS.removeItem(k));offBar();S.token='';S.user=null;S.clientes=null;if(!silent)toast('Sesión cerrada');go('login')}
 
 /* ---- navegación ---- */
 const R={};
@@ -99,7 +129,7 @@ function fld(k,l,o={}){const t=o.t||'text',v=o.v??'';
  return `<div><label>${l}</label><input data-k="${k}" type="${t==='num'?'text':t}" ${t==='num'?'inputmode="decimal" autocomplete="off" enterkeyhint="done"':''} value="${esc(v)}" placeholder="${esc(o.ph||'')}"></div>`}
 const num=v=>(v===''||v==null)?0:Number(String(v).replace(',','.'))||0;
 function wa(tel,msg){let t=String(tel||'').replace(/\D/g,'');if(!t)return null;if(t.startsWith('0'))t='593'+t.slice(1);else if(t.length===9)t='593'+t;return `https://wa.me/${t}?text=${encodeURIComponent(msg||'')}`}
-window.addEventListener('hashchange',render);window.addEventListener('online',vaciarCola);
+window.addEventListener('hashchange',render);window.addEventListener('online',()=>{vaciarCola();setTimeout(precargar,3000)});window.addEventListener('offline',offBar);setInterval(()=>{vaciarCola();precargar()},60000);setTimeout(()=>{offBar();precargar()},4000);
 if('serviceWorker'in navigator){const hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(_){}window.swReg=r}).catch(()=>{});let rl=false;
  const chk=async()=>{if(document.hidden||rl)return;try{const t=await(await fetch('core.js?_='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VERSION='([^']+)'/);if(m&&m[1]!==VERSION){try{await window.swReg.update()}catch(_){}if(!rl&&!document.querySelector('#sb,.hecho')){rl=true;location.reload()}}else if(window.swReg)window.swReg.update().catch(()=>{})}catch(_){}};
  document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);window.addEventListener('online',chk);setInterval(chk,120000);navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||rl)return;rl=true;if(!document.querySelector('#sb,.hecho'))location.reload()})}
