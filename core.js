@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.65';
+const VERSION='2.66';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,12 +42,12 @@ function bottle(ml,fill=.7,w){const big=ml===1000,id='b'+Math.random().toString(
 const petal='<svg class="petal" width="260" height="260" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="#fff">'+[0,72,144,216,288].map(r=>`<path d="M0 0C-32-30-36-80 0-94C36-80 32-30 0 0z" transform="rotate(${r})"/>`).join('')+'</g></svg>';
 
 /* ---- red ---- */
-async function post(b){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),b&&b.accion==='foto_subir'?60000:25000);let r;try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:ac.signal})}catch(e){throw new Error(e&&e.name==='AbortError'?'El internet está muy lento. Revisa tu señal e intenta de nuevo.':'No hay internet. Revisa tu señal e intenta de nuevo.')}finally{clearTimeout(tm)}let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
+async function post(b){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),b&&b.accion==='foto_subir'?60000:25000);let r;try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:ac.signal})}catch(e){const er=new Error(e&&e.name==='AbortError'?'El internet está muy lento. Revisa tu señal e intenta de nuevo.':'No hay internet. Revisa tu señal e intenta de nuevo.');er.red=true;throw er}finally{clearTimeout(tm)}let d;try{d=await r.json()}catch(e){throw new Error('Estamos mejorando el sistema. Intenta de nuevo en unos minutos.')}return d}
 async function llamar(fn,args={}){const d=await post({accion:'llamar',token:S.token,fn,args});
  if(d&&d.ok===false&&/sesi[oó]n|token/i.test(d.error||'')){salir(true);throw new Error('Tu sesión venció. Entra de nuevo.')}
  if(d&&d.ok===false&&/(CONTEO|CIERRE)_PENDIENTE/.test(d.error||''))setTimeout(()=>cntRefrescar(1),50);
  if(!d||d.ok===false)throw new Error(((d&&d.error)||'Error del servidor').replace(/^(CONTEO|CIERRE|CARGA)_PENDIENTE:\s*/,''));if(fn==='registrar_venta'&&S.pase){if(Number(S.pase.quedan||1)>1)S.pase.quedan=Number(S.pase.quedan)-1;else S.pase=null;setTimeout(()=>cntRefrescar(1),600)}return d}
-const esRed=e=>e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
+const esRed=e=>!!(e&&e.red)||e instanceof TypeError||/fetch|network|load failed/i.test(e.message||'');
 function guardarCola(){LS.dmCola=JSON.stringify(S.cola)}
 async function vaciarCola(){if(!S.token||!S.cola.length)return;const resto=[];let ok=0;
  for(const q of S.cola){try{await llamar(q.fn,q.args);ok++}catch(e){if(esRed(e)||/Antes de vender|cuenten Planta y Casa|cierra tu día|Anota primero la carga/.test(e.message))resto.push(q);else toast('No se pudo enviar un registro pendiente: '+e.message,'err')}}
