@@ -1,5 +1,5 @@
 /* Damarla · núcleo: API, estado, utilidades, navegación */
-const VERSION='2.63';
+const VERSION='2.64';
 const API='https://xvxzxbgquvvkkrfnkmnc.supabase.co/functions/v1/api';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,7 +81,7 @@ async function render(){const app=$('#app');let r=curRoute();
  if(S.user&&S.user.cambiar&&r!=='pin'){location.hash='#/pin';return}
  if(S.token&&(!S.permT||Date.now()-S.permT>120000)){S.permT=Date.now();llamar('mis_permisos').then(p=>{const a=JSON.stringify((S.perm||{}).deny||[]),b=JSON.stringify((p||{}).deny||[]);S.perm=p;if(a!==b)render()}).catch(()=>{})}
  const f=R[r]||R.hoy;app.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
- try{const html=await f(S.params||{});if(curRoute()!==r)return;app.innerHTML=html;window.scrollTo(0,0);if(R[r+'_after'])R[r+'_after']()}
+ try{const html=await f(S.params||{});if(curRoute()!==r)return;app.innerHTML=html;window.scrollTo(0,0);if(R[r+'_after'])R[r+'_after']();fotoMarcas()}
  catch(e){app.innerHTML=`<div class="card"><b>No se pudo cargar</b><p class="mu">${esc(e.message)}</p><button class="btn" onclick="render()">Reintentar</button></div>`}
  const n=$('#nav');n.innerHTML=S.token&&r!=='login'&&r!=='pin'?nav(['hoy','vender','cobrar','bandeja','stock'].includes(r)?r:''):'';
  if(S.token&&r!=='login'&&r!=='pin')cntRefrescar()}
@@ -273,4 +273,13 @@ async function subirFoto(ref,k,estricto){const f=FT[k];if(!f||!ref)return;try{co
  catch(e){FT[k]=null;if(estricto)throw e;toast('Quedó registrado, pero la foto no se subió ('+e.message+'). Agrégala desde Historial.','err')}}
 async function verFotos(ref){try{const d=await post({accion:'foto_ver',token:S.token,ref});if(!d||!d.ok)throw new Error((d&&d.error)||'No se pudo abrir');
  sheet('Comprobantes · '+ref,d.urls.length?d.urls.map(u=>`<img src="${u}" alt="Comprobante" style="width:100%;border-radius:14px">`).join(''):'<div class="mu">Aún no tiene fotos.</div>',async()=>{},'Cerrar')}catch(e){toast(e.message,'err')}}
+
+/* ---------- fotos: marca y vista rapida ---------- */
+async function fotoMarcas(){const els=[...document.querySelectorAll('[data-fref]:not([data-fm])')];if(!els.length)return;els.forEach(e=>e.dataset.fm='1');
+ try{const refs=[...new Set(els.map(e=>e.dataset.fref))].slice(0,300),r=await llamar('con_foto',{refs}),ok=new Set(r.refs||[]);
+  els.forEach(e=>{if(ok.has(e.dataset.fref)){e.dataset.cf='1';const t=e.querySelector('.fmk');if(t)t.innerHTML='<span class="pill inf" style="font-size:11px;padding:2px 8px">Foto</span>'}})}catch(_){}}
+async function verRegistro(id,el){let urls=[],err='';try{const d=await post({accion:'foto_ver',token:S.token,ref:id});if(!d||!d.ok)throw new Error((d&&d.error)||'No se pudo abrir');urls=d.urls||[]}catch(e){err=e.message}
+ const cab=el?`<div class="line" style="border:0">${el.innerHTML.replace(/<span class="fmk">.*?<\/span>/,'')}</div>`:'';
+ const fo=urls.length?urls.map(u=>`<img src="${u}" alt="Comprobante" style="width:100%;border-radius:14px;margin-top:8px">`).join(''):err?`<div class="mu">${esc(err)}</div>`:'<div class="mu" style="margin-top:8px">Este registro no tiene foto.</div>';
+ sheet(id,cab+fo+`<div class="col" style="margin-top:12px"><button class="btn sec" onclick="document.querySelector('[id=sx]').click();agregarFoto('${id}')">${urls.length?'Agregar otra foto':'Agregar foto'}</button>${/^(VTA|COB|LIB|CAJ|ESP)-/.test(id)&&typeof movAcc==='function'&&(isAdmin()||(S.user&&S.user.rol==='Socio'))?`<button class="btn sec" onclick="document.querySelector('[id=sx]').click();movAcc('${id}')">Más opciones</button>`:''}</div>`,async()=>{},'Cerrar')}
 function agregarFoto(ref){const k='h_'+ref;FT[k]=null;sheet('Agregar foto · '+ref,fotoBox(k),async()=>{if(!FT[k])throw new Error('Elige una foto primero.');await subirFoto(ref,k,true)},'Subir foto')}
