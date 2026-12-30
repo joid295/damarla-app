@@ -228,10 +228,10 @@ R.historial=async()=>{HD=HD||hoyISO();const h=await llamar('historial',{desde:HD
 
 /* ---------- ANULAR (sin borrar) ---------- */
 const ANUL=/^(VTA|COB|RUT|AJU|PRD|ESP|BON|CAJ|PER|LIB)-\d{5}$/;
-function anular(id,rapido){
- if(rapido){if(!confirm('¿Deshacer '+id+'? Queda anulado y se revierte lo que movió.'))return;llamar('anular',{id,motivo:'Deshecho al momento (error al registrar)'}).then(()=>{toast('Anulado: '+id);render()}).catch(e=>toast(e.message,'err'));return}
+function anular(id,rapido,desc){
+ if(rapido){const t=(desc?desc+'\n':'')+id;sheet('¿Deshacer esto?',`<div class="card" style="border:1.5px solid var(--mal)"><b>${esc(id)}</b>${desc?`<div class="mu" style="margin-top:4px">${esc(desc)}</div>`:''}</div><div class="mu">Queda anulado y se revierte lo que movió. No se puede reactivar.</div>`,()=>{if(!confirm('ÚLTIMA CONFIRMACIÓN\n\n¿Seguro que quieres deshacer '+id+(desc?' ('+desc+')':'')+'?'))return false;return llamar('anular',{id,motivo:'Deshecho al momento (error al registrar)'}).then(()=>{toast('Anulado: '+id);render()})},'Sí, deshacer');return}
  const M=['Error al registrar','Registro duplicado','Cliente canceló','Prueba'];
- sheet('Anular '+id,`<div class="mu">Toca un motivo y se anula al instante. No se borra: queda marcado, con tu nombre, y se revierte lo que movió.</div><div class="col">${M.map(m=>`<button class="btn sec" onclick="document.querySelector('[data-k=motivo]').value='${m}';document.getElementById('so').click()">${m}</button>`).join('')}</div>`+fld('motivo','Otro motivo',{t:'area',ph:'Escríbelo y toca Anular'}),async v=>{if(!v.motivo.trim())throw new Error('Toca un motivo o escribe uno.');await llamar('anular',{id,motivo:v.motivo});toast('Anulado: '+id);render()},'Anular')}
+ sheet('Anular '+id,`<div class="mu">Toca un motivo y se anula al instante. No se borra: queda marcado, con tu nombre, y se revierte lo que movió.</div><div class="col">${M.map(m=>`<button class="btn sec" onclick="document.querySelector('[data-k=motivo]').value='${m}';document.getElementById('so').click()">${m}</button>`).join('')}</div>`+fld('motivo','Otro motivo',{t:'area',ph:'Escríbelo y toca Anular'}),async v=>{if(!v.motivo.trim())throw new Error('Toca un motivo o escribe uno.');if(!confirm('ÚLTIMA CONFIRMACIÓN\n\n¿Anular '+id+' por «'+v.motivo.trim()+'»? No se puede reactivar.'))return false;await llamar('anular',{id,motivo:v.motivo});toast('Anulado: '+id);render()},'Anular')}
 
 /* ---------- HISTORIAL: tocar un movimiento ---------- */
 const EDIT_OK=/^(VTA|COB|RUT|CAJ|PRD|LIB|AJU|PER)-/;
