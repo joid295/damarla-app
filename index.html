@@ -4,12 +4,12 @@
 <meta name="theme-color" content="#4A0D22"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Damarla</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="app.css?v=82">
+<link rel="stylesheet" href="app.css?v=83">
 </head><body><main id="app"></main><div id="nav"></div>
-<script src="core.js?v=82"></script><script src="ventas.js?v=82"></script><script src="gestion.js?v=82"></script><script src="ayuda.js?v=82"></script>
+<script src="core.js?v=83"></script><script src="ventas.js?v=83"></script><script src="gestion.js?v=83"></script><script src="ayuda.js?v=83"></script>
 <script>try{vaciarCola()}catch(e){}try{render()}catch(e){}
 (function(){function ver(){var a=document.getElementById('app');if(!a)return;var vacio=!a.children.length||(a.querySelector('.sk')&&!a.querySelector('.card,.hero,.line'));if(!vacio||document.getElementById('rescate'))return;
 var d=document.createElement('div');d.id='rescate';d.style.cssText='margin:24px 16px;padding:18px;border-radius:20px;background:#fff;color:#2a1018;font:600 15px system-ui,sans-serif';
 d.innerHTML='<b style="font-size:17px">La app no terminó de cargar</b><p style="font-weight:500;margin:8px 0 14px">Casi siempre es el internet lento. Toca el botón para recargarla.</p><button id="rb" style="width:100%;padding:14px;border:0;border-radius:14px;background:#7A1030;color:#fff;font:700 15px system-ui,sans-serif">Recargar la app</button>';
 a.appendChild(d);document.getElementById('rb').onclick=function(){var p=[];try{p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(e){}try{p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}Promise.all(p).catch(function(){}).then(function(){location.reload()})}}
-setTimeout(ver,12000);setTimeout(ver,30000);window.addEventListener('error',function(){setTimeout(ver,4000)});window.addEventListener('unhandledrejection',function(){setTimeout(ver,4000)})})()</script><script src="mant.js?v=82" data-aud="equipo"></script></body></html>
+setTimeout(ver,12000);setTimeout(ver,30000);window.addEventListener('error',function(){setTimeout(ver,4000)});window.addEventListener('unhandledrejection',function(){setTimeout(ver,4000)})})()</script><script src="mant.js?v=83" data-aud="equipo"></script></body></html>
