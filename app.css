@@ -85,3 +85,12 @@ input,textarea,select,[contenteditable],.copiable{-webkit-user-select:text;user-
 .bloq{opacity:.35;pointer-events:none}
 .seg.pend{outline:2px solid var(--mal);outline-offset:3px;border-radius:14px}
 .alert.pedir{margin-top:8px}
+/* v2.73: pulido (lista "que no luzca hecho con IA") */
+.fr,.big,.k,.chip,td,.line b,.hero{font-variant-numeric:lining-nums tabular-nums}
+h1,h2,h3{text-wrap:balance}
+p,.mu,.alert{text-wrap:pretty}
+button,.btn,.seg button,.tile{transition:transform .12s ease,background-color .15s ease,opacity .15s ease}
+button:active:not(:disabled){transform:scale(.98)}
+.btn,.seg button{white-space:nowrap}
+
+@media(prefers-reduced-motion:reduce){button,.btn,.seg button,.tile{transition:none}button:active:not(:disabled){transform:none}}
