@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:15.6,v:'2.76',a:0,t:'Dinero por depositar en el banco',d:'En Caja y dinero aparece lo que ya se entregó para Ahorros pero todavía no se confirma que llegó al banco. Quien depositó toca "Ya lo deposité" y sube la foto del comprobante; sin foto no se puede marcar.'},
  {n:15.5,v:'2.75',a:0,t:'Cobrar más claro',d:'En las notas sin cobrar ahora dice "Falta cobrar", el total de la nota y cuánto ya pagó el cliente. En cada mes dice cuánto se vendió y cuánto ya se cobró.'},
  {n:15.4,v:'2.74',a:1,t:'Efectivo de cada persona',d:'En Caja y dinero, los administradores ven ahora cuánto efectivo tiene en mano cada persona: lo que debe entregar, su base, lo que está sin confirmar, si va atrasado y cuándo fue su última entrega.'},
  {n:15.3,v:'2.73',a:0,t:'Pulido visual',d:'Los números y precios quedan alineados en columna, los títulos se reparten mejor en dos líneas, los botones no se parten en dos líneas y se hunden un poco al tocarlos. '},
