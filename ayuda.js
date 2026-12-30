@@ -2,6 +2,7 @@
 const NOVEDADES=[
  {n:8,v:'2.36',a:1,t:'Crear personas y reiniciar PIN',d:'En Menú → Personas puedes crear a alguien nuevo (se genera un PIN temporal), reiniciar el PIN de quien lo olvidó y desactivar a quien ya no trabaja con ustedes. Ahí mismo están sus permisos.',g:'permisos'},
  {n:10,v:'2.39',a:1,t:'Gastos por categoría',d:'Nueva pantalla Menú → Dinero → Gastos: eliges un mes y una categoría (por ejemplo combustible) y ves cuántas veces se gastó, el total, el promedio y cada gasto con su fecha. También se abre tocando una categoría en Informes.'},
+ {n:15.1,v:'2.71',a:1,t:'Avisos de cobros a los 7 días',d:'Si una venta a crédito pasa 7 días sin cobrarse, David y Belén reciben un aviso (cada mañana, solo con las nuevas). En Cobrar, esas notas salen en rojo con la etiqueta vencida y arriba ves cuántas son y cuánto suman.'},
  {n:15,v:'2.70',a:1,t:'Foto diaria del stock',d:'Cada madrugada el sistema guarda cuánto había en Planta, Casa y camioneta. En Stock → Stock al empezar un día eliges la fecha y lo ves. Los días anteriores se reconstruyeron con los movimientos.'},
  {n:14.9,v:'2.69',t:'Deshacer y anular piden doble confirmación',d:'Al deshacer o anular una venta, la app muestra qué vas a deshacer y luego pregunta una segunda vez antes de hacerlo.'},
  {n:14.8,v:'2.68',t:'Cobrar con desglose por mes',d:'Al cobrar, las notas sin pagar salen agrupadas por mes. Cada mes muestra cuántas botellas (pequeñas y de litro), lo vendido y lo que falta por cobrar, y cada nota dice sus botellas.'},
